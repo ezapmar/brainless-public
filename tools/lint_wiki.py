@@ -173,7 +173,7 @@ def ensure_frontmatter(path: Path, dry_run: bool = False) -> list[str]:
     if not missing:
         return []
 
-    rel = str(path.relative_to(VAULT))
+    rel = path.relative_to(VAULT).as_posix()
     now = datetime.now().isoformat(timespec="seconds")
 
     additions: dict[str, str] = {}

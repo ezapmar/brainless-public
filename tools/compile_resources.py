@@ -536,7 +536,7 @@ def _retracted_groups() -> set[str]:
 def source_skip(src: Path) -> str | None:
     """The source filter (concepts.skip_reason) for a file on disk, plus the
     owner's retractions."""
-    rel = str(src.relative_to(VAULT))
+    rel = src.relative_to(VAULT).as_posix()
     retracted = _retracted_groups()
     if retracted and C.source_group(rel, _vault_exists) in retracted:
         return "retracted"
@@ -545,7 +545,7 @@ def source_skip(src: Path) -> str | None:
 
 def _summary_dst(src: Path) -> Path:
     rel = src.relative_to(VAULT)
-    return WIKI / "summaries" / f"{slugify(str(rel).replace('/', '_').rsplit('.', 1)[0])}.md"
+    return WIKI / "summaries" / f"{slugify(rel.as_posix().replace('/', '_').rsplit('.', 1)[0])}.md"
 
 
 def _kept_twin(src: Path, reason: str) -> Path:

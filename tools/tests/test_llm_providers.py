@@ -183,7 +183,11 @@ class TestLocalLedger(ProviderTest):
         llm.run_prompt("hi", lane="ask")
         llm.run_prompt("hi", lane="ask")
         line = next(ln for ln in llm.usage_report(days=1).splitlines() if ln.startswith("ask"))
-        self.assertEqual(line.split()[1:], ["2", "0.00", "0.00", "2", "0.0", "1"])
+        cols = line.split()[1:]
+        # The fifth column is elapsed local time: real wall clock, so a slow
+        # runner shows 0.1 where a fast one shows 0.0.
+        self.assertEqual(cols[:4] + cols[5:], ["2", "0.00", "0.00", "2", "1"])
+        self.assertGreaterEqual(float(cols[4]), 0.0)
 
 
 class TestModels(ProviderTest):
