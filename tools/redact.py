@@ -19,7 +19,7 @@ _ROLE_LOCAL = {"info", "support", "destek", "hello", "merhaba", "noreply", "no-r
                "dpo", "kvkk", "sales", "satis", "iletisim", "contact", "press", "basin", "careers",
                "kariyer", "hr", "ik", "billing", "fatura", "muhasebe", "admin", "team", "help",
                "security", "legal", "hukuk", "office", "ofis", "notifications", "bildirim"}
-_SAFE_DOMAINS = ("example.", "github.com", "report.spiky.ai", "users.noreply.github.com")
+_SAFE_DOMAINS = ("example.", "github.com", "report.spiky.ai", "updates.userevcycle.com", "users.noreply.github.com")
 _FILE_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "pdf", "md", "js", "css"}
 
 EMAIL = re.compile(r"(?<![\w.+-])([\w.+-]+)@([\w-]+(?:\.[\w-]+)+)")

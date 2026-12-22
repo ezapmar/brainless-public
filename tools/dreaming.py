@@ -138,7 +138,7 @@ def judge(a_rel: str, b_rel: str, vault: Path, run=None) -> dict | None:
 
 REGISTRY_HEAD = """# Approved links
 
-Written by tools/dreaming.py when the owner answers a proposal in Buzz #dreaming.
+Written by tools/dreaming.py when the owner answers a proposal on Telegram #dreaming.
 The compiler's link phase writes every `link` and `merge` row into both pages'
 links section on each compile (tools/compile_resources.py, apply_link_registry),
 so a recompiled summary keeps them. `merge` is a duplicate the owner still has to
@@ -346,7 +346,7 @@ def run(dry: bool = False, n: int = N, box=None, judge_fn=None) -> dict:
     return counts
 
 
-# ─── Buzz replies (called from tools/interactions.py) ──────
+# ─── Telegram replies (called from tools/interactions.py) ──────
 
 def words(kind: str) -> set[str]:
     """Reply words in every shipped language: the owner answers in whichever

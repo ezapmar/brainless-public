@@ -2,9 +2,9 @@
 """_Agent-Context/TASKS.md, the one task ledger, through one door.
 
 Four tools wrote the ledger with an unlocked read-modify-write and none of
-them shared a lock: the nightly digest (nightly_processor), the Spiky action
-extractor (spiky_actions, every 15 minutes), the Google Tasks sync
-(gtasks_sync, every 30 minutes) and the Today queue (today_queue). Two of
+them shared a lock: the nightly digest (nightly_processor), the meeting action
+extractor (meeting_actions, hourly), the Google Tasks sync
+(gtasks_sync, hourly) and the Today queue (today_queue). Two of
 them running at once lost one side's rows. Now every writer does
 
     with tasks_ledger.edit() as ledger:

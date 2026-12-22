@@ -24,12 +24,9 @@ Safety by design:
 
 Run `--dry-run` to print the section to stdout instead of writing it.
 
-Runs daily at 21:00 via the scheduler (<prefix>.brainless.closeout), before
-the 21:30 backup commit and the 23:00 nightly archiver.
-
-With two machines the morning briefing must reach origin before this runs,
-or the stub created here collides with it as a second new file on the same
-path. cron_wrapper.sh pushes the briefing within the hour for that reason.
+Runs as a step of the night chain (.agents/scripts/night.sh, 23:00), after the
+day's captures are processed and before the compile. A catch-up run the next
+morning skips it, because it would close the wrong day.
 """
 import os
 import subprocess
@@ -262,20 +259,7 @@ def main():
         fh.write(section)
     log(f"Close-out appended to {briefing_path}")
     emit(closeout=1)
-    post_to_buzz(section)
     return 0
-
-
-def post_to_buzz(text):
-    """Best effort (Buzz layer 1): post the close-out to the daily channel with the briefing identity."""
-    script = os.path.join(VAULT, ".agents", "scripts", "buzz_post.sh")
-    if not os.access(script, os.X_OK):
-        return
-    try:
-        subprocess.run([script, "briefing", "daily"], input=text, text=True,
-                       capture_output=True, timeout=45, cwd=VAULT)
-    except Exception as exc:
-        log(f"buzz post skipped: {exc}")
 
 
 if __name__ == "__main__":

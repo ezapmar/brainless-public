@@ -2,9 +2,9 @@
 """Relationship radar (worker, weekly).
 
 Plan 3: a signal/alert layer on top of the person dossiers (Plan 1). No LLM,
-deterministic: computes last contact + cadence + score momentum from Spiky
-meetings and reciprocity (whom you owe / who owes you) from TASKS.md; on a
-deviation it drops a weekly radar to Buzz and writes .wiki/relationships/radar.md.
+deterministic: computes last contact + cadence + score momentum from meeting
+notes and reciprocity (whom you owe / who owes you) from TASKS.md; on a
+deviation it drops a weekly radar to Telegram and writes .wiki/relationships/radar.md.
 
 Thresholds (owner, 2026-08-28): silence 20 weeks = yellow, 32 weeks = red;
 a momentum drop of 15+ points is flagged. Scope: person rows in entities.md + scope label.
@@ -21,7 +21,7 @@ send_buzz = partial(send, 'radar')
 from owner_profile import LANG
 from i18n import t, t_list
 
-SPIKY_DIR = os.path.join(VAULT, "Inbox", "Spiky")
+MEETINGS_DIR = os.path.join(VAULT, "Inbox", "Meetings")
 TASKS_FILE = os.path.join(VAULT, "_Agent-Context", "TASKS.md")
 REGISTRY = os.path.join(VAULT, "_Agent-Context", "entities.md")
 OUT_FILE = os.path.join(VAULT, ".wiki", "relationships", "radar.md")
@@ -71,7 +71,7 @@ def parse_score(text):
 def participants_line(text):
     lines = text.splitlines()
     for i, line in enumerate(lines):
-        if line.strip() == "Participants":
+        if line.strip() in ("Participants", "Katılımcılar"):
             for j in range(i + 1, min(i + 4, len(lines))):
                 if lines[j].strip():
                     return lines[j]
@@ -79,15 +79,15 @@ def participants_line(text):
 
 
 def meetings_for(person):
-    """Spiky meetings the person attended: [(date, score, fname)] chronological."""
+    """Meetings the person attended: [(date, score, fname)] chronological."""
     out = []
-    if not os.path.isdir(SPIKY_DIR):
+    if not os.path.isdir(MEETINGS_DIR):
         return out
     low_terms = [t.casefold() for t in person["terms"]]
-    for f in os.listdir(SPIKY_DIR):
+    for f in os.listdir(MEETINGS_DIR):
         if not f.endswith(".md"):
             continue
-        text = read(os.path.join(SPIKY_DIR, f))
+        text = read(os.path.join(MEETINGS_DIR, f))
         pline = participants_line(text).casefold()
         if not any(t in pline for t in low_terms):
             continue

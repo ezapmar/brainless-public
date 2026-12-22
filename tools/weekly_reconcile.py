@@ -12,7 +12,6 @@ write is the report file. Runs Sundays 20:00 via launchd
 """
 import glob
 import os
-import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta

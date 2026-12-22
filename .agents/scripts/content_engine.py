@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Weekly content engine (worker, Tuesday 09:00).
 
-From the week's material (Spiky reports, read links, daily captures) it
+From the week's material (meeting notes, read links, daily captures) it
 produces 2-3 LinkedIn drafts in the founder voice of the production guide.
-Drafts land under Inbox/Content Drafts/, a summary goes to Buzz.
+Drafts land under Inbox/Content Drafts/, a summary goes to Telegram.
 It never publishes; it only proposes drafts, the decision is the owner's.
 """
 import os
@@ -17,9 +17,9 @@ from notify import send
 from functools import partial
 send_buzz = partial(send, 'content')
 
-GUIDE = os.path.join(VAULT, "Writings", "Editor", "Rehberler", "uretim-rehberi.md")
-EDITOR_RULES = os.path.join(VAULT, "Writings", "Editor", "Editör Kuralları.md")
-SOURCES = ["Inbox/Spiky", "Inbox/Links", "Thinking/Daily"]
+GUIDE = os.path.join(VAULT, "Writings", "Editor", "Guides", "production-guide.md")
+EDITOR_RULES = os.path.join(VAULT, "Writings", "Editor", "Editor Rules.md")
+SOURCES = ["Inbox/Meetings", "Inbox/Links", "Thinking/Daily"]
 OUT_DIR = os.path.join(VAULT, "Inbox", "Content Drafts")
 LOOKBACK_DAYS = 7
 

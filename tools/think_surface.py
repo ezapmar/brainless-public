@@ -14,7 +14,7 @@ Fully deterministic: no LLM call, so it is cheap, fast, and cannot fail
 silently. The single write is THINKING.md. Content language follows the owner's
 output language (tools/locale); code and comments stay English per repo policy.
 
-Runs each morning via launchd (<prefix>.brainless.think).
+Runs in the morning set of the hourly job (.agents/scripts/cron_wrapper.sh).
 """
 import os
 import subprocess

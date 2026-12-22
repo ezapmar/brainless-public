@@ -28,6 +28,7 @@ import thinking_reply
 import dreaming
 import concept_review
 import kill_review
+import timers
 
 HANDLERS = {
     'tasks': [today_handle],
@@ -109,11 +110,12 @@ def process(box, owner):
         name = row['channel']
         text = (msg.get('content') or '').strip()
         try:
-            claimed = False
-            for handler in HANDLERS.get(name, []):
-                claimed = handler(msg, name, owner, text=text, box=box)
-                if claimed:
-                    break
+            claimed = timers.handle_reply(msg, name, owner, text=text, box=box)
+            if not claimed:
+                for handler in HANDLERS.get(name, []):
+                    claimed = handler(msg, name, owner, text=text, box=box)
+                    if claimed:
+                        break
             if not claimed:
                 read_only_answer(msg, name, box, text)
             with box.db() as db:
@@ -131,6 +133,8 @@ def process(box, owner):
 def main():
     box = Outbox()
     with box.lock('interactions'):
+        timer_store = timers.TimerStore(box)
+        timers_fired = len(timer_store.fire_due())
         box.flush()
         # Resume unsent previews and half-applied writes before new replies.
         from today_queue import TodayQueue
@@ -145,11 +149,24 @@ def main():
                 thinking_reply.resume_writes(state)
         failures = process(box, box.client.owner())
         pending = box.flush()
+        scheduled = box.scheduled_count()
+        pending_timers = timer_store.pending_count()
         with box.db() as db:
             replies = db.execute('SELECT count(*) FROM incoming WHERE status="pending"').fetchone()[0]
-        (box.path.parent / 'interactions_status.json').write_text(json.dumps(
-            {'checked_at': int(time.time()), 'failures': failures, 'pending_replies': replies, 'pending_messages': pending}) + '\n', encoding="utf-8")
-        print(f'Telegram: {pending} pending messages, {replies} pending replies, {failures} failures')
+        (box.path.parent / 'interactions_status.json').write_text(json.dumps({
+            'checked_at': int(time.time()),
+            'failures': failures,
+            'pending_replies': replies,
+            'pending_messages': pending,
+            'scheduled_messages': scheduled,
+            'timers_fired': timers_fired,
+            'pending_timers': pending_timers,
+        }) + '\n', encoding="utf-8")
+        print(
+            f'Telegram: {pending} pending messages ({scheduled} scheduled), '
+            f'{replies} pending replies, {timers_fired} timers fired ({pending_timers} pending), '
+            f'{failures} failures'
+        )
         return 1 if failures else 0
 
 

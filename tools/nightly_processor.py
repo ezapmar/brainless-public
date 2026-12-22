@@ -151,7 +151,7 @@ TASKS_SECTIONS = t_list("nightly_processor.tasks_section")
 
 def _clean_task(text, limit=160):
     """Single-line, pipe-free, tag-free title so gtasks_sync/task_reminder parse it
-    and Google Tasks gets a readable title. Mirrors spiky_actions._clean_field."""
+    and Google Tasks gets a readable title. Mirrors meeting_actions._clean_field."""
     text = re.sub(r"\s#(?!\d+\b)[\w/-]+", "", text)    # drop #tags; "#4802366" is a ticket, not a tag
     text = re.sub(r"\(from \d{4}-\d{2}-\d{2}\)", "", text)
     text = re.sub(r"[\r\n\t]+", " ", text)

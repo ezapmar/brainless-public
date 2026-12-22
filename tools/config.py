@@ -154,7 +154,7 @@ def to_env(data):
         out["BRAINLESS_SOURCES"] = folders["sources"]
     llm = data.get("llm") or {}
     if "api_key" in llm:
-        _warn("llm.api_key in brainless.toml is ignored; store it with `brainless secret set llm_api_key`")
+        _warn("llm.api_key in brainless.toml is ignored; store it with `python3 tools/config.py secret set llm_api_key`")
     for key, var in _LLM_KEYS.items():
         if key in llm:
             out[var] = llm[key]

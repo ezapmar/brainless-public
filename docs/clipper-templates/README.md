@@ -12,7 +12,7 @@ Ready-to-import Obsidian Web Clipper JSON templates pre-configured for `brainles
 4. Every clip lands in `Inbox/Links/` as clean Markdown and is picked up by the 23:00 `night.sh` compile chain.
 
 ## 2. Optional Visual Theme (Kepano Layer 4: Minimal + Flexoki)
-Your `.obsidian/appearance.json` was left untouched so your current look does not change unexpectedly. To enable Steph Ango's Minimal + Flexoki setup in Obsidian:
+The repo does not ship `.obsidian/appearance.json`, so your current look does not change. To enable Steph Ango's Minimal + Flexoki setup in Obsidian:
 1. Open Obsidian -> **Settings -> Appearance -> Themes -> Manage**.
 2. Install and activate **Minimal** (`kepano/obsidian-minimal`).
 3. Install the **Minimal Theme Settings** community plugin (or Style Settings) and pick **Flexoki** (`kepano/flexoki`) as the colour scheme.

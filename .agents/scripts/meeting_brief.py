@@ -2,8 +2,8 @@
 """Automatic pre-meeting brief (worker, every 15 minutes).
 
 For calendar events starting within the next ~45 minutes: attendees, a gist
-from past Spiky reports and the related open items in the task ledger are
-compiled by Claude into one brief and sent over Buzz.
+from past meeting notes and the related open items in the task ledger are
+compiled by Claude into one brief and sent over Telegram.
 
 Requires: token_gcal.json in ~/.config/brainless/google/ (calendar.readonly) and the gtasks
 venv python (google libraries). State: .agents/state/brief_done.
@@ -27,7 +27,7 @@ from net_wait import wait_for_network
 
 from config import google_file
 TOKEN = google_file("token_gcal.json")
-SPIKY_DIR = os.path.join(VAULT, "Inbox", "Spiky")
+MEETINGS_DIR = os.path.join(VAULT, "Inbox", "Meetings")
 TASKS_FILE = os.path.join(VAULT, "_Agent-Context", "TASKS.md")
 CONTEXT_FILE = os.path.join(VAULT, "_Agent-Context", "CONTEXT.md")
 STATE_FILE = os.path.join(VAULT, ".agents", "state", "brief_done")
@@ -94,32 +94,32 @@ def name_tokens(event):
 
 
 def gather_context(tokens):
-    spiky = []
+    notes_found = []
     files = sorted(
-        (f for f in os.listdir(SPIKY_DIR)
-         if f.endswith(".md") and os.path.isfile(os.path.join(SPIKY_DIR, f))),
+        (f for f in os.listdir(MEETINGS_DIR)
+         if f.endswith(".md") and os.path.isfile(os.path.join(MEETINGS_DIR, f))),
         reverse=True,
-    ) if os.path.isdir(SPIKY_DIR) else []
+    ) if os.path.isdir(MEETINGS_DIR) else []
     for f in files[:40]:
-        body = read_file(os.path.join(SPIKY_DIR, f)) or ""
+        body = read_file(os.path.join(MEETINGS_DIR, f)) or ""
         hits = sum(1 for t in tokens if t.lower() in (f + body[:4000]).lower())
         if hits >= 1:
-            spiky.append((hits, f, body[:2500]))
-    spiky.sort(key=lambda x: (-x[0],))
+            notes_found.append((hits, f, body[:2500]))
+    notes_found.sort(key=lambda x: (-x[0],))
     tasks = []
     for line in (read_file(TASKS_FILE) or "").splitlines():
         if line.strip().startswith("- [ ]") and any(
                 t.lower() in line.lower() for t in tokens):
             tasks.append(line.strip())
-    return spiky[:3], tasks[:10]
+    return notes_found[:3], tasks[:10]
 
 
-def make_brief(event, spiky, tasks):
+def make_brief(event, notes_found, tasks):
     start = datetime.fromisoformat(event["start"]["dateTime"]).strftime("%H:%M")
     attendee_names = [(a.get("displayName") or a.get("email", ""))
                       for a in event.get("attendees", []) if not a.get("self")]
     attendees = ", ".join(attendee_names) or "(no attendee list)"
-    notes = "\n\n".join(f"### {f}\n{b}" for _, f, b in spiky) or "(no past meeting notes found)"
+    notes = "\n\n".join(f"### {f}\n{b}" for _, f, b in notes_found) or "(no past meeting notes found)"
     task_block = "\n".join(tasks) or "(no related open items)"
     # Plan 3: relationship signals of the attendees (deterministic, no LLM).
     try:
@@ -145,7 +145,7 @@ def make_brief(event, spiky, tasks):
 # RELATIONSHIP SIGNALS (attendees):
 {rel_block}
 
-# PAST SPIKY NOTES:
+# PAST MEETING NOTES:
 {notes[:7000]}
 
 # TASK LEDGER (related rows):
@@ -154,7 +154,7 @@ def make_brief(event, spiky, tasks):
 # GENERAL CONTEXT:
 {context}"""
     return run_prompt(prompt, timeout=180, lane="meeting-brief",
-                      sources=[os.path.join(SPIKY_DIR, f) for _, f, _ in spiky]
+                      sources=[os.path.join(MEETINGS_DIR, f) for _, f, _ in notes_found]
                       + [TASKS_FILE, CONTEXT_FILE])
 
 
@@ -173,8 +173,8 @@ def main():
         if eid in done:
             continue
         log(f"Preparing brief: {event.get('summary')}")
-        spiky, tasks = gather_context(name_tokens(event))
-        brief = make_brief(event, spiky, tasks)
+        notes_found, tasks = gather_context(name_tokens(event))
+        brief = make_brief(event, notes_found, tasks)
         if brief:
             send_buzz(f"📅 {brief}")
             log("Brief sent")

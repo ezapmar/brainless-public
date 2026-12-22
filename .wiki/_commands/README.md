@@ -1,97 +1,101 @@
-# Commands: the Intelligence Layer
+# Commands: the intelligence layer
 
-This folder is the **canonical contract** for every slash command your AI agents can run against the vault. Claude Code and Gemini CLI wrappers point back here, so editing a file in `.wiki/_commands/` changes the behavior of both agents at once.
+This folder is the **canonical contract** for every slash command an agent can run
+against the vault. The Claude Code wrappers in `.claude/commands/` point back here, so
+editing a file in `.wiki/_commands/` changes what the command does everywhere it is
+called.
 
 ## What lives where
 
 ```
-.wiki/_commands/              ← canonical prompts (source of truth)
-  README.md             ← this file
-  _shared-rules.md      ← guardrails every command must follow
+.wiki/_commands/        canonical prompts (source of truth)
+  README.md             this file
+  _shared-rules.md      guardrails every command must follow
   context.md
   trace.md
-  connect.md
-  ideas.md
-  graduate.md
   decide.md
   weekly.md
-  contradict.md
+  research.md
+  ingest.md
+  lint.md
+  reply.md
 
-.claude/commands/       ← Claude Code wrappers, invoke via `/context` etc.
-  context.md
-  trace.md
-  …
-
-.gemini/commands/       ← (optional) Gemini CLI equivalents, TOML format
+.claude/commands/       Claude Code wrappers, one per command
 ```
 
-**Golden rule:** edit `.wiki/_commands/<name>.md` to change what a command does. The wrappers are dumb, they only tell the agent to load the canonical file.
+**Golden rule:** edit `.wiki/_commands/<name>.md` to change what a command does. A
+wrapper only tells the agent to load the canonical file and the shared rules, and to
+file the result afterwards.
 
 ## How to use a command
 
-From the vault root, launch Claude Code (or Gemini CLI) and type:
+From the vault root, launch Claude Code and type:
 
 ```
 /context
-/trace ticket-system
-/connect "Customer Portal" "Incident Response"
-/ideas health
-/graduate 30
+/trace "Customer Portal"
 /decide "Should I rent or buy a home?"
 /weekly
-/contradict
+/research
+/ingest Library/Books/some-book.md
+/lint
+/reply Inbox/thread.md
 ```
-
-Each command reads specific parts of the vault, reasons over them, and prints a result. **No command writes to the vault** unless you explicitly confirm the proposed change.
 
 ## The 8 commands
 
 | Command | What it does | Reads from |
 |---|---|---|
-| `/context` | Snapshot of your current state, projects, priorities, staleness | `_Agent-Context/`, `.wiki/digests/` (last 7) |
-| `/decide <question>` | Fills in a decision framework using your beliefs + past decisions, reversibility first | `Thinking/Beliefs/`, `Thinking/Decisions/` |
-| `/ingest <path>` | Immediate single-source compilation into `.wiki/` (up to 15 pages), linking, conflict check, and 3-sentence diff | target file, `.wiki/INDEX.md`, `tools/compile_resources.py --file` |
-| `/lint` | Wiki integrity checks (broken links, orphans, dead-ends, frontmatter) and repairs | `.wiki/`, `tools/lint_wiki.py` |
-| `/reply <thread>` | Turns a saved thread plus rough notes into a commitment-checked draft in `Writings/Drafts/` | `_Agent-Context/`, `Work/`, `Personal/`, `.wiki/` |
-| `/research <question>` | Structured research pass: opening question and falsifiable hypotheses before opening sources | `.wiki/`, `docs/method.md` |
-| `/trace <project>` | End-to-end traceability audit of an active project across sources, `.wiki/`, tasks, conflicts and attention | `Work/`, `Personal/`, `.wiki/`, `_Agent-Context/` |
-| `/weekly [days]` | Themes, blind spots, promotion candidates from recent dailies | `.wiki/digests/`, git log |
+| `/context` | Snapshot of the current state: projects, priorities, drift between `CONTEXT.md` and what the last week actually shows | `_Agent-Context/`, `.wiki/digests/` (last 7), today's briefing |
+| `/trace <project>` | Audit of one active project end to end: sources, compiled pages, open promises, contradictions, drafts and the rules that govern it | the project's `notes.md`, `.wiki/`, `_Agent-Context/` |
+| `/decide <question>` | Fills in the decision framework: reversibility gate, quoted beliefs for and against, a prediction that starts from a base rate, one dated action. It does not pick | `Thinking/Beliefs/`, `Thinking/Decisions/`, `_Templates/Decision.md` |
+| `/weekly [days]` | Three themes, one blind spot, promotion candidates and a proposed diff for `CONTEXT.md` | `.wiki/digests/`, `Daily Briefings/`, git log |
+| `/research [question]` | Research on the week's epic or a given question: one lens, three refutable hypotheses, at most five labelled sources, a falsification pass | epic-tagged notes, `.wiki/digests/`, `_Agent-Context/SOURCES.json` |
+| `/ingest <path>` | Compiles one source into `.wiki/` now (at most 15 pages), links it, checks for conflicts and reports a three-sentence diff | the target file, `.wiki/INDEX.md`, `tools/compile_resources.py --file` |
+| `/lint` | Wiki integrity checks: orphans, broken links, stale summaries, frontmatter. Summarises the three most actionable issues | `tools/lint_wiki.py`, `.wiki/_lint-report.md` |
+| `/reply <thread>` | Turns a saved thread plus rough notes into a draft reply in the owner's voice, with every fact and commitment checked first | the thread, `_Agent-Context/LEARNINGS.md`, the vault pages the thread touches |
 
-## Install checklist
+## What a command may write
 
-- [ ] Claude Code wrappers exist in `.claude/commands/` (already created, one `.md` per command).
-- [ ] Restart Claude Code so it picks up the new commands. `/` autocomplete should list all 8.
-- [ ] (Optional) Mirror to Gemini CLI, see **Gemini parity** below.
-- [ ] Run `/context` as a smoke test, it's the lowest-risk command and validates that agents can read `_Agent-Context/`.
+- Every command that produces an analysis files it into `.wiki/digests/queries/` with
+  `python3 tools/file_query.py <command> "<title>"`. That loopback is how tomorrow's
+  query can build on today's.
+- `/ingest` and `/lint --fix` write inside `.wiki/`, the compiled layer.
+- No command writes to a human home (`Work/`, `Personal/`, `Library/`, `Thinking/`,
+  `Inbox/`) without an explicit yes. A seed, a decision note or a `CONTEXT.md` change is
+  printed as a paste-ready block and the owner moves it or discards it.
 
-## First-use order (recommended)
+Grading a decision is not a slash command. `tools/calibrate.py` lists what is due, and
+the Today queue (`tools/today_queue.py`) asks for one outcome at a time and writes it
+only when the owner applies the answer.
 
-Run these in order on your first day with commands installed. Each one reveals gaps that the next one helps fix:
+## First-use order
 
-1. **`/context`**, confirms agents see your current state, flags drift between CONTEXT.md and recent dailies.
-2. **`/weekly`**, surfaces what you've actually been doing. Probably proposes updates to CONTEXT.md.
-3. **`/graduate 14`**, shows you which seeds (if any) are mature. Will likely return empty for now, that's a signal to seed `.wiki/ideas/` and `Thinking/Beliefs/`.
-4. **`/contradict`**, validates beliefs are self-consistent.
-5. **`/ideas`**, run this *after* you have ≥5 beliefs and ≥5 ideas written, otherwise output is generic.
+1. **`/context`** confirms the agent sees the current state and flags drift between
+   `CONTEXT.md` and the recent days. It writes nothing, so it is the safest smoke test.
+2. **`/lint`** shows what the compiled layer is missing.
+3. **`/weekly`** surfaces what the week was actually about and proposes the
+   `CONTEXT.md` update.
 
-The rest (`/trace`, `/connect`, `/decide`) are on-demand, use when the specific question comes up.
+The rest (`/trace`, `/decide`, `/research`, `/ingest`, `/reply`) are on demand: use
+them when the specific question comes up.
 
-## Customizing a command
+## Customising a command
 
-Every canonical file follows the same shape:
+Most canonical files follow the same shape:
 
 ```markdown
 ---
 name: <command-name>
 description: <one line>
-argument-hint: <what args look like, or "(none)">
+argument-hint: <what the arguments look like, or "(none)">
 ---
 
 ## Inputs
 <what the user provides>
 
 ## Reads
-<which files/folders the agent must load>
+<which files and folders the agent must load>
 
 ## Behavior
 <step-by-step instruction to the agent>
@@ -104,47 +108,23 @@ Follow `.wiki/_commands/_shared-rules.md`.
 ```
 
 To change a command:
+
 1. Edit the canonical file in `.wiki/_commands/`.
-2. Nothing else needs to change, wrappers re-read it each invocation.
-3. Commit the change. `.wiki/_commands/` is meant to be version-controlled so you can see how your own agent contracts evolve.
+2. Nothing else needs to change; the wrapper re-reads it on each call.
+3. The change goes into git with the rest of the vault, so you can see how your own
+   agent contracts evolved.
 
-## Gemini parity
-
-Gemini CLI wrappers are in `.gemini/commands/` as `.toml` files (Gemini uses TOML, not Markdown). They are already created, one per command.
-
-Key differences from Claude Code:
-
-| | Claude Code | Gemini CLI |
-|---|---|---|
-| File format | `.md` with YAML frontmatter | `.toml` |
-| Arguments | `$ARGUMENTS` | `{{args}}` |
-| File injection | reads files via tool calls | `@{path/to/file}` inlined at runtime |
-| Reload | restart required | `/commands reload`, instant |
-| Shell injection | not built-in | `!{shell command}` inside prompt |
-
-The Gemini TOML files use `@{.wiki/_commands/<name>.md}` to inject the canonical prompt directly, no copy-paste drift. Same source of truth, different wrapper syntax.
-
-To reload after editing a Gemini command (no restart needed):
-```
-/commands reload
-```
-
-**Gemini-specific advantage:** use `/weekly` or `/trace` in Gemini when you want Google Drive or Google Calendar context pulled in alongside the vault (Gemini's MCP servers are already configured in `.gemini/settings.json`). Claude is better for deep reasoning; Gemini is better when the answer lives in your Google Workspace.
+To add one, write `.wiki/_commands/<name>.md`, then copy a wrapper in
+`.claude/commands/` and change the name. Another agent CLI needs only its own wrapper
+that loads the same canonical file.
 
 ## Troubleshooting
 
-- **Command doesn't autocomplete** → restart Claude Code; confirm the wrapper file exists in `.claude/commands/`.
-- **Agent ignores vault files** → check it's running from the vault root (the directory that holds `_Agent-Context/`).
-- **Output cites notes that don't exist** → the canonical file needs stricter "cite only files you actually read" wording in its Behavior section.
-- **Agent wants to write to vault** → make sure `_shared-rules.md` is being loaded; re-state the no-write rule at the bottom of the specific command.
-
-## Future commands (not built yet)
-
-Candidates to add once the core 8 are stable:
-
-- `/inbox`, process `Inbox/` into proper folders with suggested links
-- `/people <team>`, fill in empty person templates from meeting notes
-- `/link-orphans`, find notes with 0 `[[links]]` and propose connections
-- `/archive-stale`, projects with no log entry in 60+ days
-
-Don't build these until the core 8 feel natural.
+- **The command does not autocomplete.** Restart Claude Code and confirm the wrapper
+  exists in `.claude/commands/`.
+- **The agent ignores vault files.** Check that it runs from the vault root, the
+  directory that holds `_Agent-Context/`.
+- **The output cites notes that do not exist.** The canonical file needs stricter
+  "cite only files you actually read" wording in its Behavior section.
+- **The agent wants to write to a human home.** Make sure `_shared-rules.md` is being
+  loaded, and restate the no-write rule at the bottom of the specific command.

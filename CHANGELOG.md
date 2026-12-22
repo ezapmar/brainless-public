@@ -3,6 +3,19 @@
 All notable changes to the public brainless engine. Dates are the day of the public
 push. The private vault this is exported from has its own history.
 
+## 0.13.0 (2026-12-22)
+
+Meeting notes from two sources with one writer, quieter and safer notifications, and documentation brought back in line with the code.
+
+- **Meeting notes have one writer.** `.agents/scripts/meeting_note.py` writes every meeting to `Inbox/Meetings/<date> <title>.md`. RevCycle summary mails arrive hourly through `revcycle_capture.py` with no model, and Claude Meetings notes are copied word for word out of the session transcript (`--from-sessions`), so no model retypes a note. Each note carries an `ID:` line and is never saved twice. `meeting_actions.py` turns the notes into ledger rows on the local lane `meeting-actions`, and `[meetings] skip_titles` in `brainless.toml` keeps named meetings out of the vault. The Spiky scripts, their lane `spiky-actions` and their label files are removed. **If you are upgrading:** rename the lane in your own `brainless.toml` (the `local_only` entry and the `[llm.lanes.spiky-actions]` block) to `meeting-actions`.
+- **Quiet hours and a secret guard on the outbox.** `tools/notify.py` holds messages between 22:30 and 07:30 (`BRAINLESS_QUIET_HOURS`, `off` disables). `#ops`, `#ask` and `#inbox` bypass them, because an alert and a reply to your own message should not wait until morning. A message that looks like it carries a key or a token is refused before it is queued.
+- **One-shot timers (`tools/timers.py`).** "Remind me in 2d" becomes a row in the same outbox, checked on every capture tick. A timer can only emit a plain notice: it runs no command, writes no vault file and calls no model, and it is refused when its reference points into a protected or `privacy: secret` note.
+- **Health alerts say what is red.** The Telegram alert names every red row and is sent once per day per set of rows, in place of a bare count. When the Claude CLI login expires, `tools/llm.py` reads the CLI's own failure message and the "LLM access" row repeats it, so a dead login reads as a dead login and not as twenty unrelated job failures.
+- **Notification signal in the attention audit.** `tools/attention_audit.py` adds per-channel counts from the outbox for the last seven days, so a channel that only makes noise shows up next to the projects nobody touched.
+- **Local hooks for the night chain.** Executable scripts in `~/.config/brainless/night.d/` run as extra night steps, so a machine-local tool can join the chain without entering the repo.
+- **Fixes.** Concept proposals are announced again: the gate still looked for a key file of the relay retired in 0.10.0 and now checks the Telegram token and chat id. `tools/privacy_scan.py` exits 2 when the gate itself crashes, so a crash can no longer pass as "files held back, commit the rest". `tools/lint_wiki.py --fix` detects the language of a page before it stamps `lang:`. The dashboard matches a project to the folder with the exact name before a partial one and skips person cards. Fourteen label files of retired jobs are gone.
+- **Docs match the code again.** `docs/method.md`, `docs/thinking-clearer.md`, `docs/references.md` and `docs/local-inference.md` were rewritten against the engine as it runs: no retired commands, no six voices, no second machine. `.wiki/_commands/README.md` lists the eight commands that exist and what each may write. CI and the docs use `python3 tools/run_tests.py` as the one test entry point.
+
 ## 0.12.0 (2026-11-24)
 
 Full-vault graph checks, on-demand single-file ingest, outcome-weighted synthesis, and a lighter companion repo.

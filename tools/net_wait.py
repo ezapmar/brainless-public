@@ -2,7 +2,7 @@
 """Wait for outbound network before a timer job touches the network.
 
 The worker timers fire on a fixed cadence, including in the seconds right after
-the box wakes from sleep, before routing (and Tailscale) is back up. The first
+the box wakes from sleep, before routing is back up. The first
 API call then dies with `Network is unreachable` or `Temporary failure in name
 resolution`, the unit fails, and the OnFailure notifier fires a false alarm.
 
@@ -38,7 +38,7 @@ def network_up(timeout=3.0):
     """True if a probe accepts a TCP connection within `timeout` seconds AND
     names resolve. Routing comes back before the resolver after a wake: on
     19/11/2026 the IP probe passed, the gate opened, and three of four hourly
-    runs died in getaddrinfo (spiky_capture, gtasks_sync, crm_capture)."""
+    runs died in getaddrinfo (revcycle_capture, gtasks_sync, crm_capture)."""
     for host, port in _PROBES:
         try:
             with socket.create_connection((host, port), timeout=timeout):

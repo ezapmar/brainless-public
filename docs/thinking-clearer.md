@@ -1,6 +1,6 @@
 # How it makes you think clearer
 
-> **In the loop:** [2. Think deeper and clearer](../README.md#2-think-deeper-and-clearer). What the forms and the order of operations do to your thinking.
+> **In the loop:** think deeper and clearer, the second line of [the loop](../README.md#the-loop). What the forms and the order of operations do to your thinking.
 
 Most of what brainless does to your thinking is done by forms and by order of
 operations, not by the model. The model reads and argues. The forms decide what you have
@@ -34,7 +34,7 @@ exists as a paraphrase in your head bends to fit the case at hand. A quote does 
 `emotion`, `social`, `inertia` or `none`. You state which one most threatens this
 call before you make it, when you can still see it.
 
-**A base rate before a confidence.** `/decide` and `/calibrate` refuse a confidence
+**A base rate before a confidence.** `/decide` refuses a confidence
 figure that did not start from a reference class ("new companies with no trading history
 applying for a lease") and its rough base rate, then adjust for the specifics and say
 why. The command's own words: a confidence that did not start from a base rate is a mood.
@@ -45,37 +45,49 @@ and the note says what is missing. Deleting the sentence later is itself informa
 
 ## Testing it
 
-**Six readings, blind.** Round one of the dialectic runs each persona in its own
-thread without seeing the others. The first voice in a room sets the frame for everyone
-after it; isolation removes the first voice.
+**A hypothesis that can lose.** `/research` and the Sunday job
+`tools/weekly_research.py` fix one lens, then write three hypotheses in a table, each
+with the observation that would refute it. A hypothesis nobody could refute does not go
+in the table, and the report ends by marking each one supported, refuted or undecided.
 
-**Votes counted before anyone writes.** A script computes the scorecard (affirmation
-rate, who moved, who moved without new evidence) before the moderator writes a word.
-The synthesis starts from numbers, not from the mood of the last message.
+**Every finding labelled.** A research line carries its source, a date and one of
+`verified`, `claim` or `unknown`. Unlabelled lines are deleted before the synthesis and
+`unknown` lines never count as support. An interested party saying something and a
+dataset showing it are not the same weight, and the label keeps them apart.
 
-**The unanimity warning.** If every persona casts the same round one vote, the
-scorecard prints a red line. Six voices on one base model agreeing is a reason to check
-the framing, not a confirmation. A rolling 30 day scorecard also flags affirmation above
-60 per cent and any persona that never votes NO, because a critic who always agrees is
-decoration.
+**A repeat is a signal.** A topic researched within the last eight weeks is not
+researched again. The tool reports the recurrence, links the earlier report, and says
+that a topic which keeps returning without closing is waiting for a decision, not for
+more evidence.
 
-**A cheap dated test.** The Scientist persona, and the moderator after it, must name
-the cheapest experiment that would settle the question, with a date and a result that
-means stop. This converts an opinion into something that can lose.
+**A nightly contradiction check.** After each compile,
+`tools/contradiction_check.py` reads every new or changed summary against its nearest
+pages and asks one question: does this contradict any of them, or show one of their
+claims out of date? Findings go to `_Agent-Context/CONTRADICTIONS.md`. An empty list is
+the normal answer, and different emphasis is not a contradiction.
+
+**A quit rule with a date.** A project's `notes.md` can carry a "Kill Criteria" section:
+a date, a condition and a consequence, written while the project is still going well.
+`tools/kill_criteria.py` turns a passed date with an open box into a red line every
+hour. On Sunday `tools/kill_review.py` sends the overdue ones as one numbered message,
+and one reply settles them: close, archive, hold, or move the date. The decision to
+stop is made in advance because in the moment it never is.
 
 ## Living with it
 
 **What would change my mind, written first.** `_Templates/Belief.md` has that section,
 with the instruction to steel-man the opposite. Written before the evidence arrives,
-it stops the goalposts moving when the evidence does. `/contradict` then checks every
-belief against recent decisions and daily notes, flags beliefs unused for 90 days
-(keep, delete, or refine?) and proposes the implicit ones you keep acting on but never
-wrote down.
+it stops the goalposts moving when the evidence does. Each belief carries a
+`last_challenged` date, and the morning note (`tools/think_surface.py`) puts the one
+left longest, past 90 days, in front of you as the provocation of the day.
 
-**Grade the decision, not the result.** When a review date passes, `/calibrate` asks one
-question per decision and records the outcome next to the prediction and the confidence.
-Over time `Thinking/Calibration.md` shows whether your 70 per cent is a 70 per cent. A
-good outcome from a bad process is luck, and the scoreboard is how you tell.
+**Grade the decision, not the result.** `tools/calibrate.py` lists the decisions whose
+review date has passed, the ones decided without a prediction and the ones with no
+review date. It only reads. The Today queue then asks for one outcome at a time, and
+your answer, once you apply it, is written next to the prediction and the confidence in
+the decision note and in `Thinking/Calibration.md`. Over time that file shows whether
+your 70 per cent is a 70 per cent. A good outcome from a bad process is luck, and the
+scoreboard is how you tell.
 
 **An ask small enough to happen.** The Today queue offers at most three items a day: one
 decision, one commitment, one piece of evidence, each linked to its source. After two
@@ -86,14 +98,16 @@ step. Calibration systems fail by asking for too much; this one asks for one lin
 are told to treat seeds as unreliable, growing as good for suggestions, evergreen as
 ground truth. A fresh thought and a tested one do not get the same vote.
 
-**Argue from the record.** Every command files its output into
-`.wiki/digests/queries/`, and `/trace` can lay out how your view of a topic changed,
-oldest first, with exact quotes. Memory rewrites the past to agree with the present;
-the record does not. Tomorrow's argument starts from what was actually said.
+**Argue from the record.** Every command that produces an analysis files it into
+`.wiki/digests/queries/`, and `/trace` audits one project end to end: its sources, the
+pages compiled from them, the open promises, the contradictions and the drafts. Memory
+rewrites the past to agree with the present; the record does not. Tomorrow's argument
+starts from what was actually said.
 
-**Propose, never pick.** `/decide` and `/ideas` end with the instruction not to choose
-for the owner. `/calibrate` never writes an outcome the owner did not state. The tools
-load the frame and count the votes. The decision stays yours, which is the only way the
-grade can mean anything.
+**Propose, never pick.** `/decide` ends with the instruction not to choose for the
+owner, `/research` proposes a seed and never files it, and no outcome is recorded that
+the owner did not state. The tools load the frame. The decision stays yours, which is
+the only way the grade can mean anything.
 
-The commands themselves are listed in [Commands](commands.md).
+The commands themselves are listed in
+[the command contracts](../.wiki/_commands/README.md).

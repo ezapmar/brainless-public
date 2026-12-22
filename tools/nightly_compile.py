@@ -19,8 +19,9 @@ from paths import vault_root
 VAULT_ROOT = vault_root()
 
 # The compile makes serial LLM calls of up to 300s each. 30 minutes cut a large
-# backlog short every night (Sep 8-10, 2026); 90 minutes lets it drain.
-COMPILE_TIMEOUT = int(os.environ.get("BRAINLESS_COMPILE_TIMEOUT", "5400"))
+# backlog short every night (Sep 8-10, 2026); 90 minutes let it drain. The
+# default has been 60 minutes since 2026-11-27.
+COMPILE_TIMEOUT = int(os.environ.get("BRAINLESS_COMPILE_TIMEOUT", "3600"))
 # A window alone was not enough: a backlog larger than the window meant the hard
 # kill landed mid-phase every night (Sep 15, 17, 19, 21, 2026), took the cheap
 # phases behind it (INDEX.md) with it, and threw away the child's buffered
@@ -104,7 +105,7 @@ def main():
         failure("compile_resources", e)
 
     proposed = weekly_propose()
-    # Any proposal not yet in Buzz (a failed send, a hand-added row) goes out now.
+    # Any proposal not yet sent (a failed send, a hand-added row) goes out now.
     try:
         import concept_review
         concept_review.announce()

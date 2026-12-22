@@ -32,7 +32,7 @@ def kinds(text):
 
 class Patterns(unittest.TestCase):
     def test_clean_page_passes(self):
-        self.assertEqual(kinds("# Toplantı\n\nKarar: fiyat 45.656 TL, 2027 teklifi. Sipariş 20261121001."), [])
+        self.assertEqual(kinds("# Toplantı\n\nKarar: fiyat 12.500 TL, 2027 teklifi. Sipariş 20261121001."), [])
 
     def test_personal_email_caught_role_mailbox_not(self):
         self.assertEqual(kinds("yaz: ayse.yilmaz@ornekfirma.com.tr"), ["email"])

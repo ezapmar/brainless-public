@@ -27,5 +27,5 @@ LEAK_PATTERNS = [
     ("private ipv4", re.compile(r"(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}")),
     ("tailscale host", re.compile(r"[A-Za-z0-9-]+\.ts\.net")),
     ("phone (+90)", re.compile(r"\+90\d{10}")),
-    ("e-mail address", re.compile(r"[\w.+-]+@(?!example\.|github\.com|report\.spiky\.ai)[\w-]+\.[\w.]+")),
+    ("e-mail address", re.compile(r"[\w.+-]+@(?!example\.|github\.com|report\.spiky\.ai|updates\.userevcycle\.com)[\w-]+\.[\w.]+")),
 ]

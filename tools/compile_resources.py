@@ -1477,7 +1477,8 @@ ENTITY_REGISTRY = VAULT / "_Agent-Context" / "entities.md"
 # Areas scanned for entity sources: meeting corpus, daily capture, digests,
 # and the human project areas (the private guard is applied per file as well).
 ENTITY_SOURCE_ROOTS = [
-    VAULT / folder("inbox") / "Spiky",
+    VAULT / folder("inbox") / "Meetings",
+    VAULT / folder("inbox") / "Spiky",   # the 2026 transcript study, no longer fed
     VAULT / folder("daily"),
     VAULT / ".wiki" / "digests",
     VAULT / "Work",
@@ -1866,7 +1867,7 @@ def phase_link(dry: bool, full: bool):
           + (" [dry]" if dry else ""))
 
 
-# Links the owner approved in Buzz #dreaming (tools/dreaming.py) live in a
+# Links the owner approved on Telegram #dreaming (tools/dreaming.py) live in a
 # registry, not only in the pages: a summary is rewritten whole when its source
 # changes, and the link would go with it. Every compile puts them back.
 LINK_REGISTRY = VAULT / "_Agent-Context" / "links.md"

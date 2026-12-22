@@ -17,6 +17,7 @@ The bot token never enters logs or error rows.
 """
 import argparse
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 import hashlib
 import json
 import os
@@ -28,6 +29,7 @@ import time
 import urllib.parse
 import urllib.request
 
+from redact import find_secrets
 from vault_lock import lock_exclusive
 
 VAULT = Path(os.environ.get('BRAINLESS_VAULT') or Path(__file__).resolve().parents[1])
@@ -38,8 +40,62 @@ ROUTES = {'ops': 'watchdog', 'tasks': 'tasks', 'radar': 'radar', 'content': 'con
           'daily': 'briefing', 'inbox': 'inbox', 'thinking': 'thinking', 'crm': 'crm',
           'writing': 'writing', 'dreaming': 'dreaming', 'ask': 'ask', 'projects': 'projects'}
 EVENT_RE = re.compile(r'tg\d+')
+CHANNEL_RE = re.compile(r'^[a-z0-9_-]{1,32}$')
+QUIET_RE = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)-([01]?\d|2[0-3]):([0-5]\d)$')
 MAX_TEXT = 4000  # Telegram caps a message at 4096 characters
 QUIET_CHANNELS = frozenset({'crm', 'radar', 'content'})  # delivered without a sound
+# Urgent and interactive channels bypass quiet hours: critical alerts and direct
+# replies to owner input must never sit until morning.
+URGENT_CHANNELS = frozenset({'ops', 'ask', 'inbox'})
+DEFAULT_QUIET_HOURS = '22:30-07:30'
+
+
+def parse_quiet_hours(spec):
+    """Parse 'HH:MM-HH:MM' into (start_min, end_min), or None when disabled."""
+    if spec is None:
+        spec = os.environ.get('BRAINLESS_QUIET_HOURS', DEFAULT_QUIET_HOURS)
+    raw = str(spec).strip().lower()
+    if raw in ('', 'off', 'none', '0', 'false'):
+        return None
+    m = QUIET_RE.fullmatch(raw)
+    if not m:
+        return parse_quiet_hours(DEFAULT_QUIET_HOURS)
+    start = int(m.group(1)) * 60 + int(m.group(2))
+    end = int(m.group(3)) * 60 + int(m.group(4))
+    if start == end:
+        return None
+    return (start, end)
+
+
+def quiet_wake_time(now_ts, window):
+    """Unix timestamp when the active quiet window ends, or 0 if not quiet."""
+    if not window:
+        return 0
+    start_m, end_m = window
+    dt = datetime.fromtimestamp(now_ts)
+    cur_m = dt.hour * 60 + dt.minute
+    if start_m > end_m:
+        # Overnight window, e.g. 22:30-07:30.
+        if cur_m >= start_m:
+            wake = (dt + timedelta(days=1)).replace(hour=end_m // 60, minute=end_m % 60, second=0, microsecond=0)
+            return int(wake.timestamp())
+        if cur_m < end_m:
+            wake = dt.replace(hour=end_m // 60, minute=end_m % 60, second=0, microsecond=0)
+            return int(wake.timestamp())
+        return 0
+    # Same-day window, e.g. 13:00-14:00.
+    if start_m <= cur_m < end_m:
+        wake = dt.replace(hour=end_m // 60, minute=end_m % 60, second=0, microsecond=0)
+        return int(wake.timestamp())
+    return 0
+
+
+def assert_no_secrets(text):
+    """Fail closed if outbound text carries a credential or private key."""
+    hits = find_secrets(text)
+    if hits:
+        kind = hits[0][0]
+        raise ValueError(f'Refusing to queue message containing secret ({kind})')
 
 
 def event_id(value):
@@ -111,11 +167,12 @@ class Telegram:
 
 
 class Outbox:
-    def __init__(self, vault=VAULT, client=None):
+    def __init__(self, vault=VAULT, client=None, *, quiet_hours=None):
         self.vault = Path(vault)
         self.path = self.vault / '.agents/state/outbox.sqlite3'
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.client = client or Telegram()
+        self.quiet_window = parse_quiet_hours(quiet_hours)
         with self.db() as db:
             db.execute('''CREATE TABLE IF NOT EXISTS outgoing (
                 key TEXT PRIMARY KEY, identity TEXT NOT NULL, channel TEXT NOT NULL,
@@ -138,20 +195,40 @@ class Outbox:
 
     @contextmanager
     def lock(self, name='delivery'):
-        with self.path.with_suffix('.' + name + '.lock').open('a') as f:
+        lock_path = self.path.with_suffix('.' + name + '.lock')
+        with lock_path.open('a') as f:
+            try:
+                os.chmod(lock_path, 0o600)
+            except OSError:
+                pass
             lock_exclusive(f)
             yield
 
-    def enqueue(self, identity, channel, body, *, key=None, parent=None):
-        if not body.strip():
+    def enqueue(self, identity, channel, body, *, key=None, parent=None,
+                deliver_after=None, urgent=False, now=None):
+        if not isinstance(body, str) or not body.strip():
             raise ValueError('Empty message')
-        key = key or hashlib.sha256(f'{identity}\0{channel}\0{parent}\0{time.strftime("%Y-%m-%d")}\0{body}'.encode()).hexdigest()
+        if not isinstance(channel, str) or not CHANNEL_RE.fullmatch(channel):
+            raise ValueError('Invalid channel name')
+        assert_no_secrets(body)
+        now_ts = time.time() if now is None else float(now)
+        if deliver_after is not None:
+            next_try = max(0, int(deliver_after))
+        elif urgent or parent is not None or channel in URGENT_CHANNELS:
+            next_try = 0
+        else:
+            next_try = quiet_wake_time(now_ts, self.quiet_window)
+        day_stamp = time.strftime('%Y-%m-%d', time.localtime(now_ts))
+        key = key or hashlib.sha256(f'{identity}\0{channel}\0{parent}\0{day_stamp}\0{body}'.encode()).hexdigest()
         with self.db() as db:
             row = db.execute('SELECT * FROM outgoing WHERE key=?', (key,)).fetchone()
             if row and (row['body'], row['channel'], row['identity'], row['parent']) != (body, channel, identity, parent):
                 raise ValueError('Outbox key reused with different content')
-            db.execute('INSERT OR IGNORE INTO outgoing(key,identity,channel,body,parent,created) VALUES(?,?,?,?,?,?)',
-                       (key, identity, channel, body, parent, int(time.time())))
+            db.execute(
+                'INSERT OR IGNORE INTO outgoing(key,identity,channel,body,parent,created,next_try) '
+                'VALUES(?,?,?,?,?,?,?)',
+                (key, identity, channel, body, parent, int(now_ts), next_try),
+            )
         return key
 
     def record(self, key):
@@ -202,16 +279,20 @@ class Outbox:
                 out.append(json.loads(got[0]).get('content', ''))
         return out
 
-    def deliver(self, key):
+    def deliver(self, key, *, respect_schedule=False, now=None):
         with self.lock():
             row = self.record(key)
             if not row:
                 raise ValueError('Unknown outbox key')
             if row['event']:
                 return row['event']
+            now_ts = int(time.time() if now is None else now)
+            if respect_schedule and row['next_try'] > now_ts and not row['error']:
+                return None
             try:
                 if row['parent'] and not EVENT_RE.fullmatch(row['parent']):
                     raise ValueError('Invalid parent')
+                assert_no_secrets(row['body'])
                 with self.db() as db:
                     db.execute('UPDATE outgoing SET status="sending",attempts=attempts+1 WHERE key=?', (key,))
                 mid = self.client.post(row['channel'], row['body'], row['parent'])
@@ -221,18 +302,77 @@ class Outbox:
             except Exception as exc:
                 with self.db() as db:
                     db.execute('UPDATE outgoing SET error=?,next_try=? WHERE key=?',
-                               (type(exc).__name__, int(time.time()) + min(3600, 30 * 2 ** min(row['attempts'], 6)), key))
+                               (type(exc).__name__, now_ts + min(3600, 30 * 2 ** min(row['attempts'], 6)), key))
                 return None
 
-    def flush(self):
+    def flush(self, *, now=None):
+        now_ts = int(time.time() if now is None else now)
         with self.db() as db:
-            keys = [r[0] for r in db.execute('SELECT key FROM outgoing WHERE event IS NULL AND next_try<=? ORDER BY created LIMIT 100', (int(time.time()),))]
+            keys = [r[0] for r in db.execute(
+                'SELECT key FROM outgoing WHERE event IS NULL AND next_try<=? ORDER BY created LIMIT 100',
+                (now_ts,),
+            )]
         for key in keys:
-            self.deliver(key)
+            self.deliver(key, now=now_ts)
         with self.db() as db:
-            pending = db.execute('SELECT count(*) FROM outgoing WHERE event IS NULL').fetchone()[0]
-        (self.path.parent / 'notify_status.json').write_text(json.dumps({'checked_at': int(time.time()), 'pending': pending}) + '\n', encoding="utf-8")
+            pending = db.execute(
+                'SELECT count(*) FROM outgoing WHERE event IS NULL AND (next_try<=? OR error IS NOT NULL)',
+                (now_ts,),
+            ).fetchone()[0]
+            scheduled = db.execute(
+                'SELECT count(*) FROM outgoing WHERE event IS NULL AND next_try>? AND error IS NULL',
+                (now_ts,),
+            ).fetchone()[0]
+        status_path = self.path.parent / 'notify_status.json'
+        status_path.write_text(
+            json.dumps({'checked_at': now_ts, 'pending': pending, 'scheduled': scheduled}) + '\n',
+            encoding='utf-8',
+        )
         return pending
+
+    def scheduled_count(self, *, now=None):
+        now_ts = int(time.time() if now is None else now)
+        with self.db() as db:
+            return db.execute(
+                'SELECT count(*) FROM outgoing WHERE event IS NULL AND next_try>? AND error IS NULL',
+                (now_ts,),
+            ).fetchone()[0]
+
+    def channel_stats(self, days=7, *, now=None):
+        """Aggregate numeric counts per channel over the last `days` days.
+
+        Returns only channel names and integer counts (no message text, no IDs),
+        safe for git-tracked reports such as _Agent-Context/ATTENTION.md.
+        """
+        now_ts = int(time.time() if now is None else now)
+        cutoff = now_ts - max(1, int(days)) * 86400
+        stats = {}
+        sent_by_event = {}
+        with self.db() as db:
+            for row in db.execute(
+                'SELECT channel, event, error, next_try FROM outgoing WHERE created >= ?',
+                (cutoff,),
+            ):
+                ch = row['channel']
+                bucket = stats.setdefault(ch, {'sent': 0, 'replied': 0, 'scheduled': 0, 'failed': 0})
+                if row['event']:
+                    bucket['sent'] += 1
+                    sent_by_event[row['event']] = ch
+                elif row['error']:
+                    bucket['failed'] += 1
+                elif row['next_try'] > now_ts:
+                    bucket['scheduled'] += 1
+            replied_events = set()
+            for row in db.execute('SELECT payload FROM incoming'):
+                try:
+                    parent = json.loads(row['payload']).get('parent')
+                except (ValueError, TypeError):
+                    continue
+                if parent in sent_by_event:
+                    replied_events.add(parent)
+        for ev in replied_events:
+            stats[sent_by_event[ev]]['replied'] += 1
+        return stats
 
     def add_reply(self, msg):
         """Store an owner reply (Buzz message shape) for interactions.py."""
@@ -247,11 +387,19 @@ class Outbox:
         return channel
 
 
-def send(channel, body, *, identity=None, key=None, parent=None):
+def send(channel, body, *, identity=None, key=None, parent=None, deliver_after=None, urgent=False):
     """True means durably queued (not necessarily delivered)."""
     box = Outbox()
-    key = box.enqueue(identity or ROUTES.get(channel, channel), channel, body, key=key, parent=parent)
-    box.deliver(key)
+    key = box.enqueue(
+        identity or ROUTES.get(channel, channel),
+        channel,
+        body,
+        key=key,
+        parent=parent,
+        deliver_after=deliver_after,
+        urgent=urgent,
+    )
+    box.deliver(key, respect_schedule=True)
     return True
 
 

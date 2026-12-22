@@ -12,7 +12,7 @@ None.
 - `_Agent-Context/PROJECTS-ACTIVE.md`
 - `_Agent-Context/BELIEFS-SUMMARY.md`
 - The 7 most recent files in `.wiki/digests/` (by filename date).
-- Today's `daily-briefing-YYYY-MM-DD.md` at vault root, if it exists.
+- Today's `Daily Briefings/daily-briefing-YYYY-MM-DD.md`, if it exists.
 
 ## Behavior
 1. Load the files above. If any is missing, note it and continue.

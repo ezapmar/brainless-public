@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""concept_review.py: concept proposals the owner answers in Buzz.
+"""concept_review.py: concept proposals the owner answers on Telegram.
 
 The compiler proposes a concept when several summaries share an idea no concept
 covers (tools/compile_resources.py, concept-assign and the weekly
 concept-propose). A proposal used to wait for a hand edit of
 _Agent-Context/concepts.md, and on 25/09/2026 five had waited up to three days
-with nobody deciding. So each proposal now arrives as its own message in Buzz
-#dreaming, next to the link proposals, and a reply decides it:
+with nobody deciding. So each proposal now arrives as its own Telegram message
+labelled #dreaming, next to the link proposals, and a reply decides it:
 
   evet   the row becomes `active`; the next compile assigns every in-scope
          summary again and writes the page
@@ -16,14 +16,14 @@ with nobody deciding. So each proposal now arrives as its own message in Buzz
 
 Bounds: no new proposals while MAX_PENDING wait (the compiler asks `room()`
 before adding any). A personal proposal (family, health) shows no title in
-Buzz, only where to read it in the vault, and is decided the same way.
+the message, only where to read it in the vault, and is decided the same way.
 
-Without Buzz (the lite profile) the same decision is made in the terminal:
+Without a bot (the lite profile) the same decision is made in the terminal:
 `brainless concepts review` shows each waiting proposal and takes the same
 words (yes/no/skip, evet/hayır/atla); `--decide SLUG yes` does one from a script.
 
 Usage:
-  python3 tools/concept_review.py              announce proposals not yet in Buzz
+  python3 tools/concept_review.py              announce proposals not yet sent
   python3 tools/concept_review.py --list       print what is waiting
   python3 tools/concept_review.py --review     decide them one by one here
   python3 tools/concept_review.py --decide SLUG yes|no
@@ -129,14 +129,30 @@ def preview(row: dict, mem: list[dict]) -> str:
     return "\n".join(lines + ["", t("concept_review.adds"), "", footer])
 
 
-def announce(box=None, catalogue=None) -> int:
-    """Post every waiting proposal that is not in Buzz yet. Returns how many.
+def channel_ready() -> bool:
+    """True when this machine has a bot to deliver through: token and chat id."""
+    from notify import Telegram
+    client = Telegram(Path.home() / ".config/brainless")
+    try:
+        client.token()
+        client.owner()
+    except ValueError:
+        return False
+    return True
 
-    Without a Buzz identity on this machine (the lite profile) nothing is posted
+
+def announce(box=None, catalogue=None) -> int:
+    """Send every waiting proposal that has not gone out yet. Returns how many.
+
+    Without a configured bot on this machine (the lite profile) nothing is sent
     and nothing is marked announced, so the proposals stay pending for whatever
     reviews them there instead of vanishing into an outbox nobody delivers.
+
+    This gate looked for a Buzz key until 2026-12-22, five weeks after Buzz was
+    retired: no proposal could be announced, the five that had gone out on the
+    old relay could not be answered, and with the queue full none was added.
     """
-    if box is None and not (Path.home() / ".config/brainless/buzz/keys" / IDENTITY).exists():
+    if box is None and not channel_ready():
         return 0
     waiting = pending()
     if not waiting:
@@ -176,7 +192,7 @@ def waiting_list(now: float | None = None) -> list[tuple[str, int]]:
     return out
 
 
-# ─── Buzz replies (called from tools/interactions.py) ──────
+# ─── Telegram replies (called from tools/interactions.py) ──────
 
 def handle(msg, channel, owner, *, text=None, box=None):
     """Decide the proposal this message replies to. False when the message is
@@ -225,7 +241,7 @@ def handle(msg, channel, owner, *, text=None, box=None):
 
 def decide(slug: str, word: str) -> str:
     """Apply one answer to one proposal; returns the message to show. The same
-    words and the same effect as a Buzz reply."""
+    words and the same effect as a reply to the bot."""
     from dreaming import words
     from i18n import t
     row = next((r for r in rows() if r["slug"] == slug), None)
@@ -259,7 +275,7 @@ def review(ask=input, out=print, catalogue=None) -> int:
             from compile_resources import summary_catalogue
             catalogue = summary_catalogue()
         body = preview(row, members(row["slug"], catalogue))
-        out("\n".join(body.splitlines()[:-2]))          # the Buzz reply footer does not apply here
+        out("\n".join(body.splitlines()[:-2]))          # the reply footer does not apply here
         answer = ask(t("concept_review.terminal_prompt"))
         msg = decide(row["slug"], answer)
         out(msg + "\n")

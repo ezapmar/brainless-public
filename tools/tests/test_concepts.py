@@ -45,12 +45,12 @@ class Registry(unittest.TestCase):
         text = """# Concept registry
 Row format: `slug | Title | aliases | status | sensitivity | scope`.
 nakit-disiplini | Nakit disiplini | cash discipline, profit first | active | | cash before growth
-okul-gecisi | Okul geçişi | | proposed | personal | school moves
+bahce-duzeni | Bahçe düzeni | | proposed | personal | garden layouts
 Bad Slug | x | | active | |
 old-idea | Old | | retired | |
 """
         rows = C.parse_registry(text)
-        self.assertEqual([r["slug"] for r in rows], ["nakit-disiplini", "okul-gecisi", "old-idea"])
+        self.assertEqual([r["slug"] for r in rows], ["nakit-disiplini", "bahce-duzeni", "old-idea"])
         self.assertEqual(rows[0]["aliases"], ["cash discipline", "profit first"])
         self.assertEqual(rows[1]["sensitivity"], "personal")
 
@@ -72,7 +72,7 @@ class Scope(unittest.TestCase):
         for src in ("Work/Acme/About People/Ozan.md", "Inbox/CRM/deal.md",
                     "Inbox/Spiky/2026-09-01 x.md", "Archive/Spiky/2025-08/x.md",
                     "Work/Acme/Finance/pack.md", "Work/Acme/Investor Relations/r.md",
-                    "Library/People/Employee List - Apr 2026/x.md", "Work/Other Co/x.md", ""):
+                    "Library/People/Staff Export/x.md", "Work/Other Co/x.md", ""):
             self.assertFalse(C.in_scope(src, self.AREA), src)
 
     def test_health_and_family_sources_are_personal(self):
@@ -109,10 +109,10 @@ class Delta(unittest.TestCase):
 class Assignment(unittest.TestCase):
     def test_unknown_stems_and_slugs_are_dropped_and_skipped_stems_get_empty(self):
         out = json.dumps({"assign": {"s1": ["nakit", "invented"], "ghost": ["nakit"]},
-                          "proposals": [{"title": "Okul geçişi", "members": ["s1", "s2", "ghost"]}]})
+                          "proposals": [{"title": "Bahçe düzeni", "members": ["s1", "s2", "ghost"]}]})
         assign, props = C.parse_assignment("chatter " + out, {"s1", "s2"}, {"nakit"})
         self.assertEqual(assign, {"s1": ["nakit"], "s2": []})
-        self.assertEqual(props[0]["slug"], "okul-gecisi")
+        self.assertEqual(props[0]["slug"], "bahce-duzeni")
         self.assertEqual(sorted(props[0]["members"]), ["s1", "s2"])
 
     def test_malformed_output_assigns_nothing(self):
@@ -123,10 +123,10 @@ class Assignment(unittest.TestCase):
         props = [
             {"slug": "profit-first", "title": "Profit First", "aliases": [], "scope": "", "members": ["a", "b"]},
             {"slug": "tek", "title": "Tek kaynak", "aliases": [], "scope": "", "members": ["a"]},
-            {"slug": "okul", "title": "Okul", "aliases": [], "scope": "", "members": ["a", "b"]},
-            {"slug": "okul", "title": "Okul", "aliases": [], "scope": "", "members": ["c", "d"]},
+            {"slug": "bahce", "title": "Bahçe", "aliases": [], "scope": "", "members": ["a", "b"]},
+            {"slug": "bahce", "title": "Bahçe", "aliases": [], "scope": "", "members": ["c", "d"]},
         ]
-        self.assertEqual([p["slug"] for p in C.new_proposals(props, rows)], ["okul"])
+        self.assertEqual([p["slug"] for p in C.new_proposals(props, rows)], ["bahce"])
 
 
 class Validator(unittest.TestCase):
@@ -174,10 +174,15 @@ class Phases(unittest.TestCase):
                             ("CONCEPT_ARCHIVE", wiki / "_archive/articles"),
                             ("_DEADLINE", None)):
             stack.enter_context(patch.object(compiler, name, value))
+        # The host's own cloud_exclude list (PROFILE.md) must not decide these
+        # tests: on a vault that excludes Personal/Pets the "dog" summary moved
+        # to its own local call and two of them failed there and nowhere else.
+        stack.enter_context(patch.object(compiler.cloud_gate, "CLOUD_EXCLUDE", ()))
         self.pings = []
         stack.enter_context(patch.object(compiler, "_announce_proposals", side_effect=self.pings.append))
         self.answers = []
         self.prompts = []
+        self.lanes = []
         stack.enter_context(patch.object(compiler, "call_claude", side_effect=self.answer))
         self.write("_Agent-Context/concepts.md",
                    "# Concept registry\n\n## Concepts\nnakit | Nakit | | active | | cash\n")
@@ -188,6 +193,7 @@ class Phases(unittest.TestCase):
 
     def answer(self, prompt, *a, **kw):
         self.prompts.append(prompt)
+        self.lanes.append(kw.get("lane"))
         return self.answers.pop(0) if self.answers else None
 
     def write(self, rel, text):
@@ -220,6 +226,20 @@ class Phases(unittest.TestCase):
         # A second night asks nothing: every summary carries the current revision.
         compiler.phase_concept_assign(False, False)
         self.assertEqual(len(self.prompts), 1)
+
+    def test_cloud_excluded_summaries_get_their_own_local_call(self):
+        # The gist of an excluded summary is the private thing itself, so it is
+        # assigned on compile-local and never appears in the cloud prompt.
+        self.answers.append(json.dumps({"assign": {"lib-a": ["nakit"], "lib-b": []}, "proposals": []}))
+        self.answers.append(json.dumps({"assign": {"dog": ["nakit"]}, "proposals": []}))
+        with patch.object(compiler.cloud_gate, "CLOUD_EXCLUDE", ("Personal/Pets",)):
+            compiler.phase_concept_assign(False, False)
+        self.assertEqual(self.lanes, [None, "compile-local"])
+        self.assertNotIn("gist dog", self.prompts[0])
+        self.assertIn("gist dog", self.prompts[1])
+        read = lambda s: C.read_concepts_key((self.root / f".wiki/summaries/{s}.md").read_text())
+        self.assertEqual(read("lib-a"), ["nakit"])
+        self.assertEqual(read("dog"), ["nakit"])
 
     def test_full_review_queue_takes_no_new_proposal(self):
         waiting = "".join(f"w{i} | W{i} | | proposed | | x\n" for i in range(5))

@@ -159,7 +159,14 @@ def main() -> int:
     a = ap.parse_args()
 
     if a.staged:
-        res = run_gate(unstage=not a.dry_run)
+        # Exit 1 means "files held back, commit the rest" (vault_backup.sh). Any
+        # other crash also exits 1 under Python, so it would read as held-back and
+        # the un-gated staged set would be committed. Fail closed instead: 2.
+        try:
+            res = run_gate(unstage=not a.dry_run)
+        except Exception as exc:
+            print(f"privacy gate crashed, nothing gated: {exc!r}", file=sys.stderr)
+            return 2
         for path, kinds in res["held"].items():
             print(f"held back: {path} ({', '.join(kinds)})", file=sys.stderr)
         if a.json:

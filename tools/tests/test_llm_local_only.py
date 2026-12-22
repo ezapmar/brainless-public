@@ -6,7 +6,6 @@ without sourcing it sent every one of them to claude-cli, and nothing logged.
 Each test here is written from the leaking side: the dispatcher must not be
 called at all.
 """
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -102,7 +101,9 @@ class TomlLocalOnly(unittest.TestCase):
         self.assertTrue(local_only)
         for lane in local_only:
             self.assertIn(lane, llm.LANES)
-            self.assertEqual(data["llm"]["lanes"][lane]["provider"], "openai-compatible")
+            # A local OpenAI-compatible server or a local runner (Ollama, Goose).
+            self.assertIn(data["llm"]["lanes"][lane]["provider"],
+                          {"openai-compatible"} | set(llm._LOCAL_PROVIDERS))
         host = data["llm"]["base_url"]
         self.assertTrue(host.startswith(("http://127.0.0.1", "http://localhost")))
 

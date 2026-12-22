@@ -7,8 +7,8 @@ rotate
 python3 tools/net_wait.py --wait || { python3 tools/health_check.py >> logs/health_check.log 2>&1; exit 0; }
 
 run crm python3 .agents/scripts/crm_capture.py              # Pipedrive snapshot, no LLM
-run spiky python3 .agents/scripts/spiky_capture.py          # Gmail IMAP, no LLM
-run spiky python3 .agents/scripts/spiky_actions.py          # action items, local model
+run meetings python3 .agents/scripts/revcycle_capture.py    # RevCycle summary mails, no LLM
+run meetings python3 .agents/scripts/meeting_actions.py     # action items, local model
 run mail python3 .agents/scripts/gmail_brain_intake.py      # Gmail "Brain" label intake, no LLM
 if [ -x "$GPY" ]; then
   run tasks "$GPY" .agents/scripts/gtasks_sync.py           # TASKS.md <-> Google Tasks

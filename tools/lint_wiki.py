@@ -180,12 +180,19 @@ def ensure_frontmatter(path: Path, dry_run: bool = False) -> list[str]:
 
     if "lang" in missing:
         if "digests/" in rel or "/ideas/" in rel or "/articles/" in rel or "/moc/" in rel:
-            additions["lang"] = "en"
+            habit = "en"
         elif "summaries/" in rel or "/concepts/" in rel:
             # Summaries and concepts are written in the owner's output language (PROFILE.md).
-            additions["lang"] = LANG
+            habit = LANG
         else:
-            additions["lang"] = "en"
+            habit = "en"
+        # The page's own text outranks the folder habit when it is clear: an
+        # entity page written in Turkish was stamped `lang: en` (2026-12-22)
+        # because entities/ falls through to the last branch.
+        import lang_detect
+        prose = FM_RE.split(text, maxsplit=1)[-1] if FM_RE.match(text) else text
+        guess, confidence = lang_detect.detect(prose, default=habit)
+        additions["lang"] = guess if confidence >= 0.5 else habit
 
     if "summary_en" in missing:
         body = text
@@ -377,8 +384,8 @@ def name_index(files) -> dict:
 # "Can Çelikkol" and never "Canan Holding". Whitespace and the underscore that
 # separates a summary stem's path parts, and nothing else: with the hyphen in
 # this set, the first word of every kebab-case slug claimed its page, and
-# "Bordro" (the payroll module) resolved to the concept page
-# "bordro-tabanli-banka-kanali", which is a different thing.
+# "Bahce" (the payroll module) resolved to the concept page
+# "bahce-tabanli-sulama-kanali", which is a different thing.
 _BOUNDARY = re.compile(r"[\s_]")
 
 

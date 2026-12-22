@@ -103,7 +103,7 @@ def private_segment_patterns():
     """Regexes matching a private segment in a raw or in a compiled path.
 
     The compiled layer flattens and slugifies names, so a folder rule does not
-    reach it: "Gülşen Çimen" arrives as "gulsen-cimen". Three shapes are generated
+    reach it: "Şule Öğün" arrives as "sule-ogun". Three shapes are generated
     per segment, because a name gets typed all three ways: as written, slugified
     with dashes, and with the Turkish letters folded to ASCII but the spaces
     kept, which is what a hand-made folder tends to look like. The guard test

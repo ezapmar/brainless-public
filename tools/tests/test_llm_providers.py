@@ -402,6 +402,29 @@ class TestClaudeCli(ProviderTest):
         self.assertIn("\tbilling\t", self.status.read_text())
         self.assertEqual(self.ledger(), [])
 
+    def test_nonzero_exit_records_the_message_not_the_envelope(self):
+        # 10 to 22 Dec 2026: the CLI exited 1 with its JSON envelope on stdout.
+        # The first 200 characters of that are ids and durations, so the health
+        # line gave no reason, and a session id with "402" in it read as billing.
+        self.env(BRAINLESS_LLM_PROVIDER="claude-cli")
+        envelope = json.dumps({"duration_api_ms": 0, "stop_reason": "stop_sequence",
+                               "session_id": "e56b65f6-3c01-4021-89b2-f58b01d108cb",
+                               "type": "result", "is_error": True,
+                               "result": "Failed to authenticate: OAuth session expired and could not be refreshed"})
+        with self.fake_claude("cat >/dev/null; printf '%s' '" + envelope + "'; exit 1\n"):
+            self.assertIsNone(llm.run_prompt("hi"))
+        status = self.status.read_text()
+        self.assertIn("\tauth\t", status)
+        self.assertIn("OAuth session expired", status)
+        self.assertNotIn("session_id", status)
+
+    def test_nonzero_exit_without_an_envelope_keeps_the_raw_output(self):
+        self.env(BRAINLESS_LLM_PROVIDER="claude-cli")
+        with self.fake_claude("cat >/dev/null; echo 'segfault in the runtime' >&2; exit 139\n"):
+            self.assertIsNone(llm.run_prompt("hi"))
+        self.assertIn("\terror\t", self.status.read_text())
+        self.assertIn("segfault in the runtime", self.status.read_text())
+
     def test_key_in_env_marks_the_call_api_billed(self):
         self.env(BRAINLESS_LLM_PROVIDER="claude-cli", ANTHROPIC_API_KEY="sk-ant-x")
         envelope = json.dumps({"type": "result", "result": "ok", "total_cost_usd": 0.01, "usage": {}})

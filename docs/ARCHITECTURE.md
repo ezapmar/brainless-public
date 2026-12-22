@@ -10,9 +10,10 @@ iPhone / iPad ──Telegram──▶ [Mac] capture.sh (every 2 min)
                                  ├─ reply to bot    → reply queue → interactions.py (approve / follow up)
                                  └─ "?question"     → reply queue → read-only cited answer (local model)
 iPhone / iPad ◀─iCloud Drive─▶ [Mac] the vault (Obsidian)
-[Mac] hourly    cron_wrapper.sh  CRM snapshot, Spiky mail, Gmail "Brain" label intake,
-                                 Google Tasks, meeting brief, morning set once a day
-                                 after 07:00 (including model-free morning briefing), health check
+[Mac] hourly    cron_wrapper.sh  CRM snapshot, RevCycle meeting summaries and their action
+                                 items, Gmail "Brain" label intake, Google Tasks, meeting
+                                 brief, morning set once a day after 07:00 (including the
+                                 model-free morning briefing), health check
 [Mac] 23:00     night.sh         ingest -> nightly -> close-out -> compile -> index -> links
                                  -> lint (orphans, broken, dead-ends) -> vault graph -> attention audit
                                  -> Sunday weeklies (dreaming, prune, research, kill review,
@@ -65,6 +66,14 @@ with `requirements-core.txt`, `requirements-search.txt` and
   `Inbox/Mail/YYYY-MM-DD-<slug>.md` atomically, so re-runs produce zero duplicates
   and Gmail stays untouched. Notes are tagged `privacy: personal` so they compile
   on the local model only. Exits cleanly until the label exists.
+- **Meeting notes** (`.agents/scripts/meeting_note.py`): one writer for
+  `Inbox/Meetings/<date> <title>.md`. RevCycle summary mails arrive through
+  `revcycle_capture.py` every hour with no model; notes from Claude Meetings are
+  copied word for word out of the session transcript by `meeting_note.py
+  --from-sessions`. Each note carries an `ID:` line, so a meeting is never saved
+  twice. `meeting_actions.py` turns the notes into ledger rows on the local model,
+  with a duplicate check in Python after it, and `[meetings] skip_titles` in
+  `brainless.toml` keeps named meetings out.
 - **Attention audit** (`tools/attention_audit.py`): runs nightly with no model and
   writes `_Agent-Context/ATTENTION.md`, comparing stated active projects in
   `PROJECTS-ACTIVE.md` against actual 7-day file activity while excluding all
@@ -95,6 +104,14 @@ dreaming and concept review keep their own approval rules
 accepted, so a lost acknowledgement can produce one duplicate notice; it never
 repeats a vault write.
 
+Quiet hours (`BRAINLESS_QUIET_HOURS`, default `22:30-07:30`, `off` disables) hold
+a message until morning. `#ops`, `#ask` and `#inbox` bypass them, because an
+alert and a reply to the owner's own message must not wait. A message that looks
+like it carries a secret is refused before it is queued. `tools/timers.py` adds
+one-shot follow-ups ("remind me in 2d") through the same outbox: a timer can
+only emit a plain notice, is checked on every capture tick, and respects quiet
+hours.
+
 ## Models
 
 Every prompt goes through `tools/llm.py` with a lane name (`python3 tools/llm.py --lanes`),
@@ -104,7 +121,7 @@ configured in `brainless.toml` (template: `brainless.toml.example`).
   `note-classify`, `dreaming-judge`, `compile-aliases`, `compile-local` (summary,
   entity, concept and assignment work for a cloud-excluded or `privacy: personal`
   source), `capture-note`, `capture-photo` (the image is attached; measured 2.9 s
-  for a clean printed page), `spiky-actions`, `ask`.
+  for a clean printed page), `meeting-actions`, `ask`.
   A local first pass for the contradiction check (lane `contradiction-screen`)
   exists and is switched off: on its first night it cleared two pages that held
   real conflicts.
@@ -117,8 +134,15 @@ configured in `brainless.toml` (template: `brainless.toml.example`).
   if the local server is down the job fails and retries, and the text does not
   leave the Mac.
 
-To move a lane, edit `brainless.toml` after checking agreement with Claude on
-real samples (`docs/local-inference.md`).
+To move a lane to the local model, add a `[llm.lanes.<name>]` block to
+`brainless.toml` (and the name to `local_only` when its text must never reach the
+cloud) after checking agreement with Claude on real samples
+(`docs/local-inference.md`). `env.sh` exports no lane variable.
+
+The Claude CLI lanes run on the `claude` login of this Mac. When that login
+expires every one of them fails until someone runs `claude` and logs in again;
+the health check's "LLM access" row gives the CLI's own message and the Telegram
+alert names the row.
 
 ## Privacy: what may reach a cloud provider
 

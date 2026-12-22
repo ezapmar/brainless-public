@@ -30,7 +30,6 @@ class CloseoutCase(unittest.TestCase):
         self.status = self.dir / "llm_status"
         self.start(patch.object(ec, "BRIEFING_DIR", str(self.dir)))
         self.start(patch.object(ec, "STATUS_FILE", str(self.status)))
-        self.start(patch.object(ec, "post_to_buzz"))
         self.start(patch.object(sys, "argv", ["evening_closeout.py"]))
 
     def start(self, p):

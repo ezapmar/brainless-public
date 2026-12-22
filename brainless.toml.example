@@ -20,7 +20,7 @@ local_only = [
   "compile-local",
   "capture-note",
   "capture-photo",
-  "spiky-actions",
+  "meeting-actions",
   "ask",
 ]
 
@@ -45,7 +45,7 @@ provider = "openai-compatible"
 [llm.lanes.capture-photo]
 provider = "openai-compatible"
 
-[llm.lanes.spiky-actions]
+[llm.lanes.meeting-actions]
 provider = "openai-compatible"
 
 [llm.lanes.ask]
@@ -56,3 +56,9 @@ provider = "openai-compatible"
 # Inspect active routing at any time:
 #   python3 tools/llm.py --lanes
 #   python3 tools/llm.py --probe note-classify
+
+[meetings]
+# A meeting whose title contains one of these words is never saved by
+# meeting_note.py. Inbox/ is pushed and compiled, so family and health calls
+# stay out of it. Matching ignores case.
+skip_titles = ["doctor", "dentist", "school", "family"]

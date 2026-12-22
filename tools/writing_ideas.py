@@ -5,8 +5,8 @@ Reads what the vault has been thinking about (beliefs, seed ideas, the latest
 dialectic syntheses, the week's captures) and the open pitches, then asks the
 model for three long-form pitches: title, two-sentence synopsis, venue, the vault
 notes each one stands on, and why now. Each pitch becomes one file in the drafts
-folder and one root message in Buzz #writing, so the owner and the writing agent
-continue in that thread. With --topics the owner's own ideas are turned into
+folder and one Telegram message labelled #writing, so the owner and the writing
+agent continue from there. With --topics the owner's own ideas are turned into
 pitches instead of free generation. Never publishes; only proposes.
 
   python3 tools/writing_ideas.py                       # three pitches
@@ -59,7 +59,7 @@ def material():
         parts.append("<dialectic>")
         parts.extend(f"### {p.relative_to(VAULT)}\n{read(p, 1800)}" for p in synth)
         parts.append("</dialectic>")
-    week = recent("Thinking/Daily", 14) + recent("Inbox/Spiky", 14, 4)
+    week = recent("Thinking/Daily", 14) + recent("Inbox/Meetings", 14, 4)
     if week:
         parts.append("<recent>")
         parts.extend(f"### {p.relative_to(VAULT)}\n{read(p, 900)}" for p in week)
@@ -78,7 +78,7 @@ def load_state():
 
 
 def prompt(topics, previous):
-    guide = read(VAULT / o.EDITOR_DIR / "Rehberler" / "uretim-rehberi.md", 2500) or read(VAULT / o.EDITOR_DIR / "README.md", 1500)
+    guide = read(VAULT / o.EDITOR_DIR / "Guides" / "production-guide.md", 2500) or read(VAULT / o.EDITOR_DIR / "README.md", 1500)
     ask = (t("writing.prompt_topics", count=len(topics)) + "\n" + "\n".join(f"- {x}" for x in topics)) if topics else t("writing.prompt_free")
     return f"""You propose long-form pieces for {o.OWNER} (essays for business publications, Medium posts, blog posts, book chapters). Not social media.
 {ask}
@@ -121,7 +121,7 @@ def slug(title):
 def render(p, stamp):
     src = "\n".join(f"- [[{Path(s).stem}]] (`{s}`)" for s in p["sources"]) or "-"
     return (f"---\ntitle: {p['title']}\nkind: pitch\nvenue: {p['venue']}\nstatus: idea\nlang: {o.LANG}\ncreated: {stamp}\n"
-            f"summary_en: Long-form pitch proposed by writing_ideas.py; the owner decides in Buzz #writing.\nsources: {json.dumps(p['sources'], ensure_ascii=False)}\n---\n\n"
+            f"summary_en: Long-form pitch proposed by writing_ideas.py; the owner decides on Telegram #writing.\nsources: {json.dumps(p['sources'], ensure_ascii=False)}\n---\n\n"
             f"# {p['title']}\n\n{t('writing.pitch_venue')}: {p['venue']} ({p.get('category') or '-'})\n\n{t('writing.pitch_synopsis')}: {p['synopsis']}\n\n"
             f"{t('writing.pitch_scene')}: {p.get('opening_scene') or '-'}\n\n{t('writing.pitch_why')}: {p.get('why_now') or '-'}\n\n{t('writing.pitch_sources')}:\n{src}\n")
 

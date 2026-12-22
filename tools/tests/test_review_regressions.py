@@ -288,3 +288,32 @@ class DashboardActionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HomelessProjectMatchTest(FixtureTest):
+    """A CONTEXT.md link must find its own folder, not a shorter folder it contains."""
+
+    def _folders(self):
+        for name, hub in (("Acme", False), ("Acme Limited - UK Entity", True)):
+            folder = self.root / "Work" / name
+            folder.mkdir(parents=True)
+            if hub:
+                (folder / "notes.md").write_text("# hub\n", encoding="utf-8")
+        people = self.root / "Work" / "Acme" / "About People" / "Field Team"
+        people.mkdir(parents=True)
+        (people / "Jane Doe.md").write_text("# card\n", encoding="utf-8")
+
+    def test_exact_folder_beats_substring_match(self):
+        self._folders()
+        with patch.object(dashboard, "VAULT", self.root), \
+                patch.object(dashboard, "COMPANY_AREA", "Work/Acme"):
+            folder, has_notes = dashboard.has_home("Acme Limited - UK Entity")
+            self.assertEqual(folder.name, "Acme Limited - UK Entity")
+            self.assertTrue(has_notes)
+
+    def test_person_card_is_not_a_project(self):
+        self._folders()
+        with patch.object(dashboard, "VAULT", self.root), \
+                patch.object(dashboard, "COMPANY_AREA", "Work/Acme"):
+            self.assertTrue(dashboard.is_person("Jane Doe"))
+            self.assertFalse(dashboard.is_person("Acme Limited - UK Entity"))

@@ -9,7 +9,7 @@ Optional integer, lookback window in days. Default: 7.
 
 ## Reads
 - Last N files in `.wiki/digests/` (by filename date).
-- Any `daily-briefing-YYYY-MM-DD.md` at vault root within the window.
+- Any `Daily Briefings/daily-briefing-YYYY-MM-DD.md` within the window.
 - Git log within the window (`git log --since="<N> days ago" --name-only`) to see what notes actually changed.
 - `_Agent-Context/CONTEXT.md` for comparison.
 

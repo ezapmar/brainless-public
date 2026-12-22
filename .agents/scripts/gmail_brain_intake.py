@@ -18,7 +18,7 @@ Design guarantees:
 - Review queue: attachment-heavy or body-less messages are flagged in
   _Agent-Context/GMAIL-REVIEW.md for manual follow-up.
 
-Credentials (outside the repo, ~/.config/brainless/, 0600; shared with spiky_capture):
+Credentials (outside the repo, ~/.config/brainless/, 0600; shared with revcycle_capture):
   gmail_address      : IMAP account
   gmail_app_password : Google app password (requires 2FA)
 

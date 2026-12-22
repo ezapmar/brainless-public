@@ -1,4 +1,4 @@
-"""Weekly thinking over Buzz. Workflow state and prepared writes survive crashes."""
+"""Weekly thinking over Telegram. Workflow state and prepared writes survive crashes."""
 from contextlib import contextmanager
 import hashlib
 import json

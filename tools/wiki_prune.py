@@ -27,8 +27,8 @@ So this script does two things, in the order the three layers need them.
              LOG.md keeps the reasons. Dry run by default; --apply moves.
 
 The rules never touch a human home except three. Approved on 2026-09-19: a
-Spiky meeting report that has been summarised, mined for tasks and left in
-Inbox/ for two weeks moves to Archive/Spiky/. Approved on 2026-10-04: a weekly
+meeting report that has been summarised, mined for tasks and left in
+Inbox/ for two weeks moves to Archive/Meetings/. Approved on 2026-10-04: a weekly
 file of content drafts, summarised and two weeks old, moves to
 Archive/Content Drafts/; the content engine writes one every week and nothing
 else ever moved them. Approved on 2026-11-21: a CRM organisation ledger that
@@ -46,7 +46,7 @@ one, git mv the file back and mark the row.
   python3 tools/wiki_prune.py                        # --count
   python3 tools/wiki_prune.py --archive              # list what would move
   python3 tools/wiki_prune.py --archive --apply      # move it, log it
-  python3 tools/wiki_prune.py --archive --only spiky --apply
+  python3 tools/wiki_prune.py --archive --only meetings --apply
   python3 tools/wiki_prune.py --archive --only drafts --apply
   python3 tools/wiki_prune.py --archive --only crm --apply
 """
@@ -72,7 +72,7 @@ QUERIES = WIKI / "digests" / "queries"
 SUMMARIES = WIKI / "summaries"
 # Logical folders, so a lite vault that calls its inbox "Gelen" is counted too.
 INBOX = VAULT / folder("inbox")
-SPIKY = INBOX / "Spiky"
+MEETINGS = INBOX / "Meetings"
 # Machine ledgers that live under Inbox/ and wait for nobody. crm_capture.py
 # appends to one file per organisation; counted as pile, its 82 quiet files
 # took the stale count from 6 to 93 in a week (27/09/2026). They are not pile,
@@ -81,7 +81,7 @@ SPIKY = INBOX / "Spiky"
 INBOX_LEDGERS = (INBOX / "CRM",)
 CRM = INBOX / "CRM"
 CRM_ARCHIVE = VAULT / "Archive" / "CRM"
-SPIKY_ARCHIVE = VAULT / "Archive" / "Spiky"
+MEETINGS_ARCHIVE = VAULT / "Archive" / "Meetings"
 DRAFTS = INBOX / "Content Drafts"
 DRAFTS_ARCHIVE = VAULT / "Archive" / "Content Drafts"
 DECISIONS = VAULT / folder("decisions")
@@ -94,7 +94,7 @@ TASKS = VAULT / "_Agent-Context" / "TASKS.md"
 SCORECARD_MD = VAULT / "_Agent-Context" / "PILE-SCORECARD.md"
 STATE_DIR = VAULT / ".agents" / "state"
 PRUNE_LOG = STATE_DIR / "prune_log.jsonl"
-SPIKY_DONE = STATE_DIR / "spiky_actions_done"
+MEETINGS_DONE = STATE_DIR / "meeting_actions_done"
 LOG_MD = ARCHIVE / "LOG.md"
 README_MD = ARCHIVE / "README.md"
 
@@ -110,9 +110,9 @@ TASK_STALE_DAYS = 60
 SEED_LONELY_DAYS = 30
 SCORECARD_ROWS = 20
 GRAPH_ROWS = 26          # weeks of graph-health history (tools/wiki_metrics.py)
-RULES = ("query", "summary", "orphan", "spiky", "drafts", "crm")
+RULES = ("query", "summary", "orphan", "meetings", "drafts", "crm")
 # Rules that move a source out of a human home; its summary follows it.
-SOURCE_RULES = ("spiky", "drafts", "crm")
+SOURCE_RULES = ("meetings", "drafts", "crm")
 
 _DATE = re.compile(r"(20\d\d-\d\d-\d\d)")
 # A CRM ledger line: "- 2026-09-11 21:17 AcmeBank: ..." (crm_capture.py writes it).
@@ -279,22 +279,22 @@ def rule_orphan(graph, now, files, taken):
                    t("wiki_prune.reason_orphan", days=age), 0, age)
 
 
-def spiky_done():
-    """File names spiky_actions.py has mined. The state file lives on the
-    worker and is not in git, so on another machine the check is skipped and
-    the summary plus the age carry the decision: a report two weeks old has
-    been through every 15 minute run there is."""
-    if not SPIKY_DONE.exists():
+def meetings_done():
+    """File names meeting_actions.py has mined. The state file is not in git,
+    so on a fresh checkout the check is skipped and the summary plus the age
+    carry the decision: a report two weeks old has been through every hourly
+    run there is."""
+    if not MEETINGS_DONE.exists():
         return None
-    return set(read(SPIKY_DONE).splitlines())
+    return set(read(MEETINGS_DONE).splitlines())
 
 
-def rule_spiky(now, summaries=None):
-    if not SPIKY.exists():
+def rule_meetings(now, summaries=None):
+    if not MEETINGS.exists():
         return
     summaries = summaries if summaries is not None else summary_index()
-    done = spiky_done()
-    for f in sorted(SPIKY.glob("*.md")):
+    done = meetings_done()
+    for f in sorted(MEETINGS.glob("*.md")):
         src = nfc(rel(f))
         if src not in summaries:
             continue
@@ -304,8 +304,8 @@ def rule_spiky(now, summaries=None):
         age = (now - d).days
         if age <= INBOX_STALE_DAYS:
             continue
-        dst = SPIKY_ARCHIVE / d.strftime("%Y-%m") / f.name
-        yield Move("spiky", f, dst, t("wiki_prune.reason_spiky", days=age), 0, age)
+        dst = MEETINGS_ARCHIVE / d.strftime("%Y-%m") / f.name
+        yield Move("meetings", f, dst, t("wiki_prune.reason_meetings", days=age), 0, age)
 
 
 def rule_drafts(now, summaries=None):
@@ -370,8 +370,8 @@ def candidates(now, only=None, files=None, graph=None):
         for m in rule_orphan(graph, now, files, taken):
             moves.append(m)
             taken.add(m.src)
-    if "spiky" in only:
-        moves.extend(rule_spiky(now))
+    if "meetings" in only:
+        moves.extend(rule_meetings(now))
     if "drafts" in only:
         moves.extend(rule_drafts(now))
     if "crm" in only:
@@ -433,7 +433,7 @@ def apply(moves, now):
         m.dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(m.src), str(m.dst))
         # NFC, as the compiler writes its source lines: macOS hands back NFD
-        # names and the worker is Linux, where the two are different files.
+        # names, and on a Linux checkout the two are different files.
         if m.rule in SOURCE_RULES:
             retarget_summary(summaries, rel(m.src), nfc(rel(m.dst)))
         rows.append({"date": now.strftime("%Y-%m-%d"), "rule": m.rule,
@@ -556,7 +556,7 @@ def count(now):
             if (now - page_date(s)).days > SEED_LONELY_DAYS and f"[[{s.stem}" not in corpus:
                 lonely += 1
 
-    spiky_ready = sum(1 for _ in rule_spiky(now))
+    meetings_ready = sum(1 for _ in rule_meetings(now))
     crm_ready = sum(1 for _ in rule_crm(now))
 
     # Graph health (orphan rate, degree, components, bridges): the direction
@@ -585,7 +585,7 @@ def count(now):
         "tasks_open": tasks_open,
         "tasks_stale": tasks_stale,
         "seeds_lonely": lonely,
-        "spiky_ready": spiky_ready,
+        "meetings_ready": meetings_ready,
         "crm_ready": crm_ready,
         "wiki_pages": len(files),
         **{k: graph_health[k] for k in ("orphan_rate", "avg_degree", "main_share", "components",
@@ -655,7 +655,7 @@ def scorecard_markdown(c, moves=None):
              f"| {t('wiki_prune.archived_30', days=WINDOW_DAYS)} | {c['archived_30']} | |",
              "",
              t("wiki_prune.pending_heading"), "",
-             t("wiki_prune.pending_spiky", n=c["spiky_ready"], days=INBOX_STALE_DAYS),
+             t("wiki_prune.pending_meetings", n=c["meetings_ready"], days=INBOX_STALE_DAYS),
              t("wiki_prune.pending_crm", n=c.get("crm_ready", 0), days=INBOX_STALE_DAYS),
              t("wiki_prune.pending_tasks", n=c["tasks_stale"], days=TASK_STALE_DAYS, open=c["tasks_open"]),
              t("wiki_prune.pending_seeds", n=c["seeds_lonely"], days=SEED_LONELY_DAYS),

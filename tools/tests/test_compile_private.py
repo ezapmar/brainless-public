@@ -107,8 +107,8 @@ class CleanAlias(unittest.TestCase):
             self.assertEqual(compiler.clean_alias(a), a)
 
     def test_personal_data_is_refused(self):
-        for a in ("16.03.2021", "born 2021-03-16", "12345", "+90 532 123 45 67",
-                  "£500", "$ 40", "5 TL", "500tl", "20 GBP", "ISO 27001 16/03/2021"):
+        for a in ("01.01.1970", "born 1970-01-01", "12345", "+90 532 123 45 67",
+                  "£500", "$ 40", "5 TL", "500tl", "20 GBP", "ISO 27001 01/01/1970"):
             self.assertIsNone(compiler.clean_alias(a), a)
 
     def test_shape_rules(self):
@@ -122,9 +122,9 @@ class CleanAlias(unittest.TestCase):
             self.assertIsNone(compiler.clean_alias(a), repr(a))
 
     def test_a_spelled_out_date_is_refused(self):
-        self.assertIsNone(compiler.clean_alias("16 March 2021"))
-        self.assertIsNone(compiler.clean_alias("16 Mart 2021"))
-        self.assertIsNone(compiler.clean_alias("March 16, 2021"))
+        self.assertIsNone(compiler.clean_alias("4 July 1999"))
+        self.assertIsNone(compiler.clean_alias("4 Temmuz 1999"))
+        self.assertIsNone(compiler.clean_alias("July 4, 1999"))
         self.assertEqual(compiler.clean_alias("Mart ayı planı"), "Mart ayı planı")
 
     def test_a_number_after_a_lower_case_standards_prefix_is_still_data(self):
@@ -326,8 +326,8 @@ class Rooted(unittest.TestCase):
 
 class CloudExcludeLane(Rooted):
     def test_a_cloud_excluded_source_picks_the_local_lane(self):
-        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/UK Relocation",)):
-            local = self.write("Personal/UK Relocation/school.md")
+        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/House Move",)):
+            local = self.write("Personal/House Move/school.md")
             safe = self.write("Library/Books/a.md")
             self.assertEqual(compiler._compile_lane(local), "compile-local")
             self.assertEqual(compiler._compile_lane(safe), "compile")
@@ -364,8 +364,8 @@ class CloudGateRefusal(Rooted):
         self.addCleanup(patcher.stop)
 
     def test_cloud_excluded_source_never_reaches_a_cloud_prompt(self):
-        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/UK Relocation",)):
-            src = self.write("Personal/UK Relocation/school.md")
+        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/House Move",)):
+            src = self.write("Personal/House Move/school.md")
             with Env(BRAINLESS_LLM_PROVIDER_COMPILE="claude-cli", BRAINLESS_LLM_LOCAL_ONLY=None):
                 self.assertIsNone(llm.run_prompt("prompt", lane="compile", sources=[src]))
         self.assertEqual(self.calls, [], "the dispatcher must not be called at all")
@@ -454,20 +454,20 @@ class LinkMeta(Rooted):
 
     def members(self):
         safe = self.write("Library/Books/a.md", "# A\nSAFE BODY\n")
-        excluded = self.write("Personal/UK Relocation/School.md", "# School\nPRIVATE BODY\n")
+        excluded = self.write("Personal/House Move/School.md", "# School\nPRIVATE BODY\n")
         return [
             {"stem": "personal_uk_relocation_school",
-             "source": "Personal/UK Relocation/School.md", "path": excluded},
+             "source": "Personal/House Move/School.md", "path": excluded},
             {"stem": "library_books_a", "source": "Library/Books/a.md", "path": safe},
         ]
 
     def test_a_mixed_concept_moves_whole_to_the_local_lane(self):
         # Not just the blocked body: the page on disk and the prior article are
         # derivatives of the same sources, so the entire call stays on the Mac.
-        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/UK Relocation",)):
+        with patch.object(cloud_gate, "CLOUD_EXCLUDE", ("Personal/House Move",)):
             lane, sources = compiler._concept_inputs(self.members())
         self.assertEqual(lane, "compile-local")
-        self.assertEqual(sources, ["Personal/UK Relocation/School.md", "Library/Books/a.md"],
+        self.assertEqual(sources, ["Personal/House Move/School.md", "Library/Books/a.md"],
                          "the local lane keeps every source, so no link is lost")
 
     def test_a_concept_with_no_blocked_member_stays_on_its_lane(self):

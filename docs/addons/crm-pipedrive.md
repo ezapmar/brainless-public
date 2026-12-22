@@ -1,6 +1,6 @@
 # CRM snapshot addon (Pipedrive example)
 
-> **In the loop:** an addon for [1. Gather information](../../README.md#1-gather-information). Your CRM, read-only.
+> **In the loop:** an addon for gathering information, the first line of [the loop](../../README.md#the-loop). Your CRM, read-only.
 
 A read-only pull from your CRM into the vault, so the daily briefing can say "these
 three deals are stale" without you opening the CRM. Deterministic, no LLM, no person
@@ -80,17 +80,9 @@ and never stored.
 
 ## Scheduling
 
-- **Laptop.** The hourly `cron_wrapper.sh` job installed by `install.sh --schedule`
-  already runs the snapshot. Nothing to add.
-- **Always-on worker.** `.agents/systemd/brainless-crm.timer` runs it daily at 06:30
-  through `worker_job.sh`, which pulls and pushes around it:
-
-  ```bash
-  systemctl --user enable --now brainless-crm.timer
-  ```
-
-  If both machines run it, the delta is still correct: state lives in the vault and
-  travels with git.
+The hourly job (`.agents/scripts/cron_wrapper.sh`, installed by
+`bash .agents/launchd/install.sh`) already runs the snapshot as its first step.
+Nothing to add.
 
 ## Health check and the briefing
 
@@ -100,20 +92,6 @@ and never stored.
 - The briefing convention (`_Agent-Context/AGENT-RULES.md`) copies the flags and the
   last-24h changes from `CRM.md` verbatim, and lifts a red CRM status into the health
   block at the top.
-
-## Buzz channel (optional)
-
-If you run the Buzz personas, the snapshot can also land in a `#crm` channel as its
-own `crm` identity, so you can ask the assistant about an account where the numbers
-are. Only a changed body is posted; a quiet hour posts nothing.
-
-```bash
-bash .agents/buzz/install_crm_channel.sh   # on the relay host: key, member, channel
-```
-
-`.agents/scripts/buzz_crm_sync.sh` does the posting. The laptop's hourly job calls it
-right after the snapshot; on the worker add it as `ExecStartPost` to the CRM unit.
-Without Buzz configured it exits 0.
 
 ## Flags
 
@@ -220,4 +198,4 @@ with a fake provider and needs no network.
 - `crm_pipelines` matched nothing: the run logs a warning and falls back to all
   pipelines. Check the spelling against the pipeline names in the CRM.
 - Nothing appears in the briefing: the briefing copies `_Agent-Context/CRM.md`; run
-  `brainless health` and look for the CRM row.
+  `python3 tools/health_check.py` and look for the CRM row.

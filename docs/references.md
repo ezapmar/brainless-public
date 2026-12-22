@@ -3,7 +3,7 @@
 > **In the loop:** where the ideas behind the four lines come from.
 
 Three kinds of credit, and nothing else. **Intellectual** sources are the books,
-papers and essays the method and the six voices are built on. **Idea** sources are
+papers and essays the method is built on. **Idea** sources are
 mechanisms the forms and commands enforce whose standard statement the code does not
 always name. **Technical** sources are the tools the engine calls, or the surface it
 assumes.
@@ -31,8 +31,8 @@ per note, a permanent address that outlives every rename, links as the structure
 than folders, and an archive that shows where it is thin. The address format
 `zk: YYYYMMDDHHmm` is an adaptation, not his numbering scheme.
 
-Where: [docs/method.md](method.md), `tools/zk_id.py`, `tools/compile_resources.py`,
-`/backlog`, `/connect`.
+Where: [docs/method.md](method.md), `tools/compile_resources.py`,
+`_Templates/Idea.md`.
 
 **Sönke Ahrens, *How to Take Smart Notes* (2017).** Independently published.
 
@@ -49,10 +49,10 @@ The maturity ladder `seed` / `growing` / `evergreen` is his vocabulary, extended
 middle step he does not use. Commands are told to weight a seed as unreliable, a growing
 note as good for a suggestion, and an evergreen as ground truth. His other point, that
 the value of a link is the revisit while you write it and not the edge count, is why
-`/connect` proposes edges and a human writes them. A machine-written wikilink skips the
-only part that was doing the work.
+the weekly link pass (`tools/dreaming.py`) asks and the owner answers. A link written
+into your notes without you skips the only part that was doing the work.
 
-Where: `.wiki/_commands/graduate.md`, `.wiki/_commands/_shared-rules.md`,
+Where: `.wiki/_commands/_shared-rules.md`, `tools/dreaming.py`,
 [docs/thinking-clearer.md](thinking-clearer.md). The code does not name him. The status
 words are his.
 
@@ -101,8 +101,8 @@ The authored note kept beside a mechanical conversion is called a fiche de lectu
 French university reading card. That is a practice name from the same tradition, not a
 second book.
 
-Where: [docs/method.md](method.md), `tools/weekly_research.py`, the Methodologist prompt
-in `.agents/buzz/personas/methodologist/system_prompt.md`.
+Where: [docs/method.md](method.md), `tools/weekly_research.py`,
+`.wiki/_commands/research.md`.
 
 **Douglas G. Altman and J. Martin Bland, "Absence of evidence is not evidence of
 absence" (1995).** *BMJ*, 311(7003), 485.
@@ -116,97 +116,37 @@ Where: [docs/method.md](method.md), `tools/weekly_research.py`.
 
 ---
 
-## 4. The six voices
-
-Each persona is one book, or one book sharpened by one article. They do not cite each
-other. The prompts are Markdown files in `.agents/buzz/personas/`. Edit them. The
-moderator does not care how many there are.
-
-**M. Neil Browne and Stuart M. Keeley, *Asking the Right Questions: A Guide to Critical
-Thinking* (2006).** Prentice Hall.
-
-The Skeptic. The edition the persona was written against is the 2006 Prentice Hall copy.
-The book has other editions. What was taken: conclusion and reasons first, ambiguous
-words, what is omitted, what other conclusions the same reasons would support, and the
-difference between weak-sense critical thinking (defend a belief) and strong-sense
-(test it, and change it when the test says so).
-
-Where: `.agents/buzz/personas/skeptic/system_prompt.md`.
+## 4. Betting and quitting
 
 **Annie Duke, *Thinking in Bets: Making Smarter Decisions When You Don't Have All the
 Facts* (2018).** New York: Portfolio. ISBN 9780735216358.
 
-The Gambler. Life is poker, not chess. A decision is a bet under uncertainty. Separate
-decision quality from outcome quality. Confidence is a number. "Twelve months on, it
-failed: why" is the pre-mortem the persona is required to write.
+A decision is a bet under uncertainty. Separate decision quality from outcome quality,
+and write confidence as a number. The decision template asks for a prediction, a
+confidence percentage and a review date, and the outcome is graded against them later.
 
-Where: `.agents/buzz/personas/gambler/system_prompt.md`, the prediction block in
-`_Templates/Decision.md`.
+Where: the prediction block in `_Templates/Decision.md`, `tools/calibrate.py`,
+[docs/thinking-clearer.md](thinking-clearer.md).
 
 **Annie Duke, *Quit: The Power of Knowing When to Walk Away* (2022).** New York:
 Portfolio.
 
-Not a seventh persona. The quit rule: decide the condition under which you stop, with a
-date, before you are in the moment, because in the moment you will not. Project notes
-carry a `## Kill Criteria` section of the form `date | condition | consequence`.
+The quit rule: decide the condition under which you stop, with a date, before you are
+in the moment, because in the moment you will not. Project notes carry a
+`## Kill Criteria` section of the form `date | condition | consequence`.
 `tools/kill_criteria.py` reads those lines and flags a date that has passed with the box
-still open. It does not decide for you.
+still open. `tools/kill_review.py` asks about the overdue ones once a week. Neither
+decides for you.
 
-Where: `tools/kill_criteria.py`, `_Templates/Project.md`, [docs/scripts.md](scripts.md).
+Where: `tools/kill_criteria.py`, `tools/kill_review.py`, `_Templates/Project.md`.
 
-**Arnaldo Camuffo, Alfonso Gambardella, Danilo Messinese, Elena Novelli, Emilio Paolucci
-and Chiara Spina, "A scientific approach to entrepreneurial decision-making: Large-scale
-replication and extension" (2024).** *Strategic Management Journal*, 45(6), 1209-1237.
-[doi:10.1002/smj.3580](https://doi.org/10.1002/smj.3580). Open access, CC BY 4.0.
-
-The Scientist. Four randomised trials, 759 firms. Theory, a testable hypothesis, the
-cheapest test, a result that means terminate and a result that means a focused pivot,
-then a Bayesian update. The paper is a large-scale replication of Camuffo, Cordova,
-Gambardella and Spina, "A scientific approach to entrepreneurial decision making:
-Evidence from a randomized control trial" (2020), *Management Science*, 66(2), 564-586.
-The persona is built on the 2024 paper. The 2020 trial is the study that paper
-replicates, not a second method.
-
-Where: `.agents/buzz/personas/scientist/system_prompt.md`.
-
-**Stefan Thomke and Gary W. Loveman, "Act Like a Scientist" (2022).** *Harvard Business
-Review*, May-June, 120-129. Reprint R2202J.
-
-Sharpens the same persona. The practitioner instruments the paper leaves implicit:
-anomaly hunting, a strong hypothesis against a weak one, an evidence hierarchy, and the
-difference between correlation and a cause. It also names the social fact the paper
-measures around: acting like a scientist threatens a leader's legitimacy, because rank
-is read as proof of judgment.
-
-Where: `.agents/buzz/personas/scientist/system_prompt.md`. Assigned to this persona only,
-so the Skeptic keeps a different lens.
-
-**Amy C. Edmondson, *Right Kind of Wrong: The Science of Failing Well* (2023).** New
-York: Atria Books.
-
-The Postmortem. Not all failures are alike. Ask the type first (basic, complex, or
-intelligent), then the context, then whether the homework was done, then what the
-smallest version is. Her earlier work on psychological safety is not this persona.
-
-Where: `.agents/buzz/personas/postmortem/system_prompt.md`.
-
-**A. G. Lafley and Roger L. Martin, *Playing to Win: How Strategy Really Works*
-(2013).** Boston: Harvard Business Review Press.
-
-The Strategist. Strategy is an integrated set of choices, not a plan: where to play, how
-to win, which capabilities, which management systems. The persona passes on topics that
-are not a strategic choice. That pass is part of the method. A voice that opines on
-everything is not a strategist.
-
-Where: `.agents/buzz/personas/strategist/system_prompt.md`.
-
-**Quivy and Van Campenhoudt, as above.**
-
-The Methodologist. Does not judge whether the thesis is right. Judges whether it is
-stated so that it can be found out, and writes the path: research question, hidden
-angle, concept, dimension, indicator, falsifiable hypothesis, cheapest observation.
-
-Where: `.agents/buzz/personas/methodologist/system_prompt.md`.
+Until 0.10.0 this section was "The six voices": six critic personas, each written
+against one book (Browne and Keeley, Duke, Camuffo and colleagues with Thomke and
+Loveman, Edmondson, Lafley and Martin, Quivy and Van Campenhoudt). They were removed
+with the relay they ran on, after a model arguing with five copies of itself kept
+converging on one voice. Their prompts are no longer in the tree, so by the rule at the
+top of this page those books are no longer sources of this repository. The two entries
+above are what the forms still use.
 
 ---
 
@@ -225,33 +165,21 @@ three lines and the advice to decide today. The full note is reserved for a one-
 door. The failure the gate is aimed at is the one the letter spends its length on:
 treating a reversible call as if it were not.
 
-Where: `.wiki/_commands/decide.md`, [docs/thinking-clearer.md](thinking-clearer.md),
-[docs/commands.md](commands.md). The commands say "two-way door" and "one-way door".
-They do not name the letter.
+Where: `.wiki/_commands/decide.md`, [docs/thinking-clearer.md](thinking-clearer.md).
+The command says "two-way door" and "one-way door". It does not name the letter.
 
 **Daniel Kahneman and Dan Lovallo, "Timid choices and bold forecasts: A cognitive
 perspective on risk taking" (1993).** *Management Science*, 39(1), 17-31.
 
 The outside view. A confidence figure has to start from a reference class and its base
 rate, then adjust for the specifics and say what the adjustment was. A number that did
-not start there is a mood, and `/decide` and `/calibrate` refuse to emit one. "Reference
+not start there is a mood, and `/decide` refuses to emit one. "Reference
 class" is the name that later forecasting work uses for this same outside view. The
 popular statement of "base rate, then adjust" is Philip E. Tetlock and Dan Gardner,
-*Superforecasting* (2015), New York: Crown. The commands do not name either book. They
-enforce the move.
+*Superforecasting* (2015), New York: Crown. The command does not name either book. It
+enforces the move.
 
-Where: `.wiki/_commands/decide.md`, `.wiki/_commands/calibrate.md`.
-
-**Norman Dalkey and Olaf Helmer, "An experimental application of the Delphi method to
-the use of experts" (1963).** *Management Science*, 9(3), 458-467.
-
-Independent judgments, then a round in which each person sees the others. Round one of
-the dialectic runs each persona in its own thread, blind to the rest, because the first
-voice in a room sets the frame. Round two quotes every reply and asks for the strongest
-objection. A script counts the votes before the moderator writes a word. The code
-describes that sequence and does not name Delphi.
-
-Where: `tools/dialectic.py`, [docs/thinking-clearer.md](thinking-clearer.md).
+Where: `.wiki/_commands/decide.md`, `_Templates/Decision.md`.
 
 **Daniel C. Dennett, *Intuition Pumps and Other Tools for Thinking* (2013).** New York:
 W. W. Norton. Rapoport's Rules, in the chapter of that name.
@@ -282,7 +210,7 @@ re-reading against current projects, because a capture nobody sees again was a
 collection, not a slip-box. The script names the fallacy. The essay is the source of
 the name.
 
-Where: `tools/resurface.py`, [docs/scripts.md](scripts.md).
+Where: `tools/resurface.py`.
 
 **Ronald S. Burt, "Structural holes and good ideas" (2004).** *American Journal of
 Sociology*, 110(2), 349-399.
@@ -305,24 +233,12 @@ gate refused.
 
 Where: `tools/note_classify.py`, [docs/method.md](method.md).
 
-**Mrinank Sharma and colleagues, "Towards Understanding Sycophancy in Language Models"
-(2023).** Anthropic. [arXiv:2310.13548](https://arxiv.org/abs/2310.13548).
-
-The scorecard's name for a critic who always agrees. The implementation is local and
-mechanical, not a port of the paper: affirmation above 60 per cent over 30 days, a
-persona that never votes NO, and a red line when all six cast the same first-round vote.
-Six voices on one base model agreeing is a reason to check the framing, not a
-confirmation.
-
-Where: `tools/dialectic.py`, [docs/thinking-clearer.md](thinking-clearer.md).
-
 **Paul Hammant, trunk-based development.**
 [trunkbaseddevelopment.com](https://trunkbaseddevelopment.com/).
 
-The sync policy names the pattern and adapts it for two machines rather than a human
-team: one long-lived branch, linear history, fast-forward-only pushes, a single writer
-per file, append-only for anything both touch. The incident that produced the file is
-local. The pattern name is his.
+The git policy keeps the core of the pattern and drops the team: one long-lived
+branch, short-lived branches merged back within the week, and since the engine moved to
+one machine, one writer and one commit a night. The pattern name is his.
 
 Where: `_Agent-Context/TRUNK-BASED-DEVELOPMENT.md`.
 
@@ -343,15 +259,16 @@ Every input becomes Markdown before anything else touches it. That is what makes
 enough, makes a change a diff, and lets a model read the vault in the format it was
 trained on. The cost, stated in the method page: conversion loses layout.
 
-**Git.** [git-scm.com](https://git-scm.com/). The vault is a repository. Two writers are
-serialised with `flock` (util-linux) against one lock. See the trunk policy above.
+**Git.** [git-scm.com](https://git-scm.com/). The vault is a repository. One machine
+writes it, and jobs that touch the same file take a file lock first
+(`tools/vault_lock.py`). See the git policy above.
 
 **Python 3.** The scripts use the standard library. `requirements-core.txt` exists so
 the conversion step has one declared dependency and the rest do not grow by accident.
 
 ### Conversion
 
-**markitdown, Microsoft, pinned at 0.1.7.**
+**markitdown, Microsoft, pinned at 0.1.9.**
 [github.com/microsoft/markitdown](https://github.com/microsoft/markitdown).
 Called as a library, one reused instance, not a subprocess per file. Extras are
 `pdf`, `docx`, `xlsx`, `pptx`. The `all` extra is deliberately not used.
@@ -393,15 +310,14 @@ the paper's constant, 60. No score calibration between the two, which is the poi
 "Multilingual E5 Text Embeddings: A Technical Report" (2024).** arXiv:2402.05672.
 
 The embedding model behind `tools/semantic_index.py`, run locally through fastembed. It
-was chosen by the eval over a smaller multilingual model, which made search worse than
-BM25 alone. The reasoning is in [docs/scripts.md](scripts.md).
+was chosen by the eval (`tools/retrieval_eval.py`) over a smaller multilingual model,
+which made search worse than BM25 alone.
 
 ### Surface, not substrate
 
 **Obsidian.** [obsidian.md](https://obsidian.md/).
 Where a person reads, writes and follows `[[wikilinks]]`. The graph follows explicit
-links. If Obsidian disappeared, the vault would still be a folder of files. Sync options,
-including Obsidian Sync as one of them, are in [docs/syncing.md](syncing.md).
+links. If Obsidian disappeared, the vault would still be a folder of files.
 
 **Smart Connections, Brian Petro.**
 [smartconnections.app](https://smartconnections.app/).
@@ -425,38 +341,32 @@ still may not touch the shell or the vault.
 interface, not a dependency on any one company. The docstring names Grok, OpenAI,
 Together, Ollama and LM Studio as endpoints that speak it. Standard library only.
 
-**Goose, Block, and llama.cpp, Georgi Gerganov.**
-[github.com/block/goose](https://github.com/block/goose),
+**llama.cpp, Georgi Gerganov.**
 [github.com/ggerganov/llama.cpp](https://github.com/ggerganov/llama.cpp).
-A third provider, for a lane that must not leave the machine. Default off. A lane pinned
-local is pinned for privacy: a timeout is not consent to send the same text somewhere
-else. What a small model can and cannot do is in
+`llama-server` serves the local model behind the same `/chat/completions` interface, for
+the lanes that must not leave the machine. Those lanes are listed under `local_only` in
+`brainless.toml` and fail closed: a timeout is not consent to send the same text
+somewhere else. What a small model can and cannot do is in
 [docs/local-inference.md](local-inference.md), with measurements rather than promises.
+**Goose** ([github.com/block/goose](https://github.com/block/goose)) is still accepted
+as a provider name for the same purpose.
 
 ### Conversation, schedulers, addons
 
 These are not required for the loop. One laptop and a folder of Markdown is the
 baseline.
 
-**Buzz, Block.** [github.com/block/buzz](https://github.com/block/buzz).
-The channel layer: receipts, the morning queue, the weekly question, the six voices as
-live agents. Prompts and the installer are in `.agents/buzz/`. The engine also runs the
-same argument locally with `brainless dialectic`, with no relay.
-
 **Telegram Bot API.** [core.telegram.org/bots/api](https://core.telegram.org/bots/api).
-An inbox only. Nothing is sent back over Telegram.
+The one channel, in both directions. A plain message becomes a note, a reply to a bot
+message is an approval or a follow-up, and a message that starts with `?` is a question
+to the vault. Notifications leave through a durable outbox (`tools/notify.py`).
 
-**systemd** (user timers, [freedesktop.org](https://www.freedesktop.org/software/systemd/man/systemd.timer.html))
-and **launchd** (Apple's LaunchAgents). The same jobs, two formats. Units are in
-`.agents/systemd/`.
+**launchd** (Apple's LaunchAgents). Four jobs: capture, hourly, night and the local
+model server. The plists and their installer are in `.agents/launchd/`.
 
 **Google Tasks and Calendar APIs**, and the **Pipedrive API**. Addons. Tasks sync and a
 pre-meeting brief; a read-only CRM snapshot. Neither is imported by the core. The CRM
 seam is documented in [docs/addons/crm-pipedrive.md](addons/crm-pipedrive.md).
-
-**Tailscale.** Used in the documented reference deployment so a laptop and an always-on
-worker can see each other. Not a dependency of the engine. The deployment itself is in
-the README, not here.
 
 ---
 

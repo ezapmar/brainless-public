@@ -202,13 +202,31 @@ def context_projects():
 def has_home(name):
     """A folder under Work/ or Personal/ whose name matches, and whether it has notes.md."""
     key = name.casefold()
+    exact, partial = [], []
     for base in (VAULT / "Work", VAULT / "Personal", VAULT / COMPANY_AREA / "Partnerships"):
         if not base.exists():
             continue
         for d in base.iterdir():
-            if d.is_dir() and (key in d.name.casefold() or d.name.casefold() in key):
-                return d, (d / "notes.md").exists()
+            if not d.is_dir():
+                continue
+            folder = d.name.casefold()
+            if folder == key:
+                exact.append(d)
+            elif key in folder or folder in key:
+                partial.append(d)
+    # An exact name wins over a substring match: "Acme Limited - UK Entity"
+    # must not land on the "Acme" folder. Among candidates, one with a hub wins.
+    for group in (exact, partial):
+        if group:
+            best = max(group, key=lambda d: ((d / "notes.md").exists(), len(d.name)))
+            return best, (best / "notes.md").exists()
     return None, False
+
+
+def is_person(name):
+    """True when the linked name is a person card, not a project."""
+    people = VAULT / COMPANY_AREA / "About People"
+    return people.exists() and any(people.rglob(f"{name}.md"))
 
 
 def build_projects_active(now):
@@ -240,6 +258,8 @@ def build_projects_active(now):
 
     homeless = []
     for name in context_projects():
+        if is_person(name):
+            continue
         folder, has_notes = has_home(name)
         if not has_notes:
             homeless.append((name, folder))

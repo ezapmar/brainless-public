@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Spiky meeting report ingest (runs on the worker).
+"""RevCycle meeting summary ingest (hourly, no LLM, $0).
 
-Polls Gmail over IMAP and drops no-reply@report.spiky.ai reports under
-Inbox/Spiky/ as markdown notes. The report is fully present in the mail body
-(summary, actions, scores, detailed transcript), so no LLM and $0.
+RevCycle replaced Spiky on 2026-12-22. It mails a summary (participants, AI
+summary, action items) after each analysed meeting the owner attended; this
+polls Gmail over IMAP and hands each one to meeting_note.write_note, which
+files it under Inbox/Meetings/. Only "Toplantı Özeti" / "Meeting Summary"
+mails are records; invitations and pre-meeting briefs are ignored.
 
-State: .agents/state/spiky_uid (last processed IMAP UID). The first run does
-NOT dump old reports: it takes the current highest UID as baseline, later ones flow.
-Backfill: --backfill N (also processes the reports of the last N days).
+State: .agents/state/revcycle_uid (last processed All Mail UID). The first run
+takes the last 30 days. Backfill: --backfill N.
 
 Credentials (outside the repo, ~/.config/brainless/, 0600):
   gmail_address      : IMAP account
@@ -25,14 +26,15 @@ from email.utils import parseaddr, parsedate_to_datetime
 from html.parser import HTMLParser
 
 VAULT = os.environ.get("BRAINLESS_VAULT") or os.path.expanduser("~/projects/brainless")
+from meeting_note import known_ids, write_note
 from transcript_filter import is_empty_transcript
-from i18n import t
 
 CONF_DIR = os.path.expanduser("~/.config/brainless")
-STATE_FILE = os.path.join(VAULT, ".agents", "state", "spiky_uid")
-OUT_DIR = os.path.join(VAULT, "Inbox", "Spiky")
-SENDER = "no-reply@report.spiky.ai"
-FOOTER_MARK = "Please do not reply to this email"
+STATE_FILE = os.path.join(VAULT, ".agents", "state", "revcycle_uid")
+SENDER = "noreply@updates.userevcycle.com"
+SUBJECT_RE = re.compile(r"(?:Toplantı Özeti|Meeting Summary):\s*(.+)", re.I)
+LINK_RE = re.compile(r"app\.userevcycle\.com/meetings/([0-9a-f-]{36})")
+FOOTER_MARKS = ("Bu e-postayı, katıldığınız", "© 20")
 
 
 from logline import log
@@ -47,7 +49,7 @@ def read_file(path):
 
 
 class _TextExtractor(HTMLParser):
-    """Spiky mail is usually text/html only; reduce to text while keeping the block structure."""
+    """Reduce an HTML mail to text while keeping the block structure."""
     BLOCK = {"p", "div", "tr", "table", "ul", "ol", "br", "h1", "h2", "h3", "h4"}
     SKIP = {"style", "script", "head", "title"}
 
@@ -101,9 +103,11 @@ def plain_body(msg):
 
 
 def clean_body(text):
-    cut = text.find(FOOTER_MARK)
-    if cut != -1:
-        text = text[:cut]
+    text = text.replace("\r\n", "\n")
+    for mark in FOOTER_MARKS:
+        cut = text.find(mark)
+        if cut != -1:
+            text = text[:cut]
     text = re.sub("[\u200b-\u200f\u2060\ufeff\u00ad\u034f]", "", text)
     text = text.replace("\u202f", " ").replace("\u00a0", " ")
     text = text.replace("\u2014", "-").replace("\u2013", "-")  # house style: dash ban
@@ -112,50 +116,44 @@ def clean_body(text):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def safe_name(title):
-    title = title.replace("\u2014", "-").replace("\u2013", "-")
-    return re.sub(r"[^\w\sÇçĞğİıÖöŞşÜü&.-]", "", title).strip()[:80] or t("spiky_capture.default_name")
+def tidy(body):
+    """The plain-text part glues the priority label to the task: give it a separator."""
+    return re.sub(r"^(YÜKSEK|ORTA|DÜŞÜK|HIGH|MEDIUM|LOW)(?=\S)", r"\1: ", body, flags=re.M)
 
 
-def process(uid, raw):
+def process(uid, raw, known):
     msg = email.message_from_bytes(raw)
     # The IMAP FROM search matches substrings; a spoofed sender such as
-    # "no-reply@report.spiky.ai" <x@y> would pass. Verify the real From address
+    # "noreply@updates.userevcycle.com" <x@y> would pass. Verify the real From address
     # exactly, otherwise this becomes the entry point for attacker text into LLM prompts.
     sender = parseaddr(msg.get("From", ""))[1].strip().lower()
-    if sender != SENDER.lower():
+    if sender != SENDER:
         log(f"uid {uid}: spoofed sender '{sender}', skipped")
         return
-    subject = str(make_header(decode_header(msg.get("Subject", ""))))
-    title = re.sub(r"^Spiky Report:\s*", "", subject).strip() or t("spiky_capture.default_title")
-    try:
-        when = parsedate_to_datetime(msg["Date"]).astimezone()
-    except Exception:
-        when = datetime.now().astimezone()
+    subject = " ".join(str(make_header(decode_header(msg.get("Subject", "")))).split())
+    m = SUBJECT_RE.match(subject)
+    if not m:
+        return          # invitations and pre-meeting briefs are not records
     body = clean_body(plain_body(msg))
     if is_empty_transcript(body):
         log(f"uid {uid}: empty/meaningless body, skipped")
         return
-    body = body[:200_000]  # a malicious/broken mail must not bloat the vault
-    os.makedirs(OUT_DIR, exist_ok=True)
-    fname = f"{when.strftime('%Y-%m-%d')} {safe_name(title)}.md"
-    path = os.path.join(OUT_DIR, fname)
-    if os.path.exists(path):  # same day, same title: add the time, do not overwrite
-        alt = os.path.join(OUT_DIR, f"{when.strftime('%Y-%m-%d %H%M')} {safe_name(title)}.md")
-        if os.path.exists(alt):
-            return  # the same report was already processed (backfill run again)
-        path = alt
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(t("spiky_capture.note_header", title=title, when=when.strftime('%Y-%m-%d %H:%M'))
-                 + f"{body}\n")
-    log(f"Report written: {path}")
+    link = LINK_RE.search(body)
+    try:
+        when = parsedate_to_datetime(msg["Date"]).astimezone()
+    except Exception:
+        when = datetime.now().astimezone()
+    note_id = f"revcycle:{link.group(1)}" if link else f"revcycle:uid-{uid}"
+    if not write_note(m.group(1), when, "RevCycle", note_id, tidy(body), known=known):
+        return
+    known.add(note_id)
     return True
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backfill", type=int, default=0, metavar="DAYS",
-                    help="also process the reports of the last N days")
+                    help="also process the summaries of the last N days")
     args = ap.parse_args()
 
     addr = read_file(os.path.join(CONF_DIR, "gmail_address"))
@@ -163,64 +161,50 @@ def main():
     if not (addr and pw):
         return  # no credentials: exit silently (same behaviour as telegram_capture)
 
-    last = read_file(STATE_FILE)
+    last = int(read_file(STATE_FILE) or 0)
     # imaplib was left out of PEP 476: without an ssl_context the certificate is NOT
     # verified (CERT_NONE). An active MITM on the office network could steal the app
     # password. Verify it.
     M = imaplib.IMAP4_SSL("imap.gmail.com", ssl_context=ssl.create_default_context(), timeout=30)
     M.login(addr, pw)
+    # All Mail, not INBOX: a summary archived before the hourly run would never
+    # be seen in INBOX. Found by its \\All flag, whatever the account language.
     folder = "INBOX"
-    if args.backfill:
-        # Archived reports are not visible in INBOX; find All Mail (language independent, \All flag).
-        typ, boxes = M.list()
-        for line in boxes or []:
-            s = line.decode(errors="replace")
-            if "\\All" in s:
-                m = re.search(r'"([^"]+)"\s*$', s)
-                if m:
-                    folder = m.group(1)
-                break
+    for line in M.list()[1] or []:
+        s = line.decode(errors="replace")
+        if "\\All" in s:
+            m = re.search(r'"([^"]+)"\s*$', s)
+            if m:
+                folder = m.group(1)
+            break
     M.select(f'"{folder}"', readonly=True)
 
-    criteria = ["FROM", SENDER]
-    if args.backfill:
-        since = (datetime.now() - timedelta(days=args.backfill)).strftime("%d-%b-%Y")
-        criteria += ["SINCE", since]
-    typ, data = M.uid("search", None, *criteria)
+    days = args.backfill or (3 if last else 30)
+    since = (datetime.now() - timedelta(days=days)).strftime("%d-%b-%Y")
+    typ, data = M.uid("search", None, "FROM", SENDER, "SINCE", since)
     uids = sorted(int(u) for u in (data[0].split() if data and data[0] else []))
-    if not uids:
-        M.logout()
-        print("RUNLOG reports=0")      # counted, so a dead mail path shows as days of zeros
-        return
-
-    if last is None and not args.backfill:
-        # First run: set the baseline, do not process old mail.
-        os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
-        with open(STATE_FILE, "w", encoding="utf-8") as fh:
-            fh.write(str(uids[-1]))
-        log(f"Baseline set (uid {uids[-1]}); new reports start flowing.")
-        M.logout()
-        return
-
-    floor = 0 if args.backfill else int(last or 0)
-    new = [u for u in uids if u > floor] if not args.backfill else uids
+    # Seen mails are skipped by uid; the note id guards against a second copy.
+    new = uids if args.backfill else [u for u in uids if u > last]
     written = errors = 0
+    known = known_ids() if new else set()
+    done = last
     for uid in new:
-        typ, msgdata = M.uid("fetch", str(uid), "(RFC822)")
-        if typ == "OK" and msgdata and msgdata[0]:
-            try:
-                written += bool(process(uid, msgdata[0][1]))
-            except Exception as e:
-                errors += 1
-                log(f"uid {uid} error: {e}")
-    print(f"RUNLOG reports={written} errors={errors}")
-    if not args.backfill:
-        # Backfill works with All Mail UIDs; leave the INBOX baseline alone.
-        top = max(uids[-1], int(last or 0))
+        typ, msgdata = M.uid("fetch", str(uid), "(BODY.PEEK[])")
+        try:
+            if typ != "OK" or not msgdata or not msgdata[0]:
+                raise RuntimeError(f"fetch failed: {typ}")
+            written += bool(process(uid, msgdata[0][1], known))
+            if not errors:
+                done = max(done, uid)   # never step over a mail that failed
+        except Exception as e:
+            errors += 1
+            log(f"uid {uid} error: {e}")
+    M.logout()
+    print(f"RUNLOG reports={written} errors={errors}")   # zeros for days show a dead mail path
+    if done > last:
         os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
         with open(STATE_FILE, "w", encoding="utf-8") as fh:
-            fh.write(str(top))
-    M.logout()
+            fh.write(str(done))
 
 
 if __name__ == "__main__":

@@ -317,14 +317,14 @@ class TodayQueue:
 
 
 def send_queue(queue=None, **kwargs):
-    from today_reply import send_queue as send_buzz_queue
-    return send_buzz_queue(queue, **kwargs)
+    from today_reply import send_queue as send_to_thread
+    return send_to_thread(queue, **kwargs)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true", help="persist the queue and refresh TODAY.md")
-    parser.add_argument("--send", action="store_true", help="send today's items to Buzz #tasks")
+    parser.add_argument("--send", action="store_true", help="send today's items to Telegram #tasks")
     parser.add_argument("--action", nargs=2, metavar=("ID", "ACTION"))
     parser.add_argument("--text", default="", help="answer, dismissal reason, or defer date")
     args = parser.parse_args()

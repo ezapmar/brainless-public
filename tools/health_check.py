@@ -6,6 +6,7 @@ block to _Agent-Context/HEALTH.md. Briefings must surface this block.
 Fires a macOS notification when any check crosses the 2-day red-flag line.
 Runs hourly from cron_wrapper.sh; cheap by design (no LLM calls).
 """
+import hashlib
 import os
 import re
 import json
@@ -421,7 +422,7 @@ def check_lint():
 
 # Capture paths that should produce something within these many days; zeros
 # for longer mean the path is broken, not that the owner was quiet.
-DRY_CAPTURE = {("nightly_processor", "captures"): 3, ("spiky_capture", "reports"): 7,
+DRY_CAPTURE = {("nightly_processor", "captures"): 3, ("revcycle_capture", "reports"): 14,
                # A week of compiles that change no page is a stuck compiler.
                ("nightly_compile", "wiki_changed"): 7}
 
@@ -599,7 +600,7 @@ def routing_findings():
     unknown = sorted(lanes - set(llm.LANES))
     if unknown:
         return "RED", t("health_check.routing_unknown", lanes=", ".join(unknown))
-    cloud = sorted(l for l in lanes if not llm._is_local(llm.resolve_provider(l)))
+    cloud = sorted(lane for lane in lanes if not llm._is_local(llm.resolve_provider(lane)))
     if cloud:
         return "RED", t("health_check.routing_drift", lanes=", ".join(cloud))
     return "OK", t("health_check.routing_ok", count=len(lanes))
@@ -776,16 +777,34 @@ def main():
         fh.write("\n".join(lines) + "\n")
 
     if worst == "RED":
-        reds = "; ".join(f"{label}: {d}" for label, s, d in engine if s == "RED")[:180]
         title = t("health_check.notify_title")
+        banner, body, key = red_alert([(label, d) for label, s, d in engine if s == "RED"])
         if shutil.which("osascript"):
-            # reds holds LLM error text and paths: argv only, never AppleScript source.
-            subprocess.run(mac_notify.command(reds, title), check=False)
-        try:  # once a day on the phone; the key makes repeats a no-op
+            # The text holds LLM error text and paths: argv only, never AppleScript source.
+            subprocess.run(mac_notify.command(banner, title), check=False)
+        try:  # once a day per set of red rows; the key makes repeats a no-op
             from notify import send
-            send("ops", f"{title}\n{reds}", key="health:red:" + datetime.now().strftime("%Y-%m-%d"))
+            send("ops", f"{title}\n{body}", key=key)
         except Exception:
             pass
+
+
+def red_alert(reds, today=None):
+    """(Mac banner, Telegram body, dedup key) for the red rows.
+
+    Every red row is named. The alert used to be the rows joined and cut at 180
+    characters, so one long row that had been red for weeks (the pile count) took
+    the whole message, and the row that needed an action that day (the Claude
+    login expired on 2026-12-10 and stayed expired for twelve days) never reached
+    the phone. The key carries the set of red labels, so a row that turns red
+    later in the day is announced even though a message already went out.
+    """
+    labels = ", ".join(label for label, _ in reds)
+    banner = (labels + ". " + "; ".join(d for _, d in reds))[:180]
+    body = "\n".join(f"- {label}: {d[:200]}" for label, d in reds)
+    day = today or datetime.now().strftime("%Y-%m-%d")
+    digest = hashlib.sha1(labels.encode("utf-8")).hexdigest()[:8]
+    return banner, body, f"health:red:{day}:{digest}"
 
 
 if __name__ == "__main__":

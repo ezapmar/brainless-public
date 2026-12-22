@@ -8,7 +8,7 @@ Audit one active project end-to-end from raw/human sources through compiled `.wi
 
 ## 2. Walk the traceability chain
 Inspect every link in the chain without modifying any human area:
-1. **Primary sources:** Hub `notes.md`, recent files in the project folder, recent `Inbox/` (`Inbox/Spiky/`, `Inbox/Mail/`, `Inbox/CRM/`), and `Thinking/Daily/` mentions.
+1. **Primary sources:** Hub `notes.md`, recent files in the project folder, recent `Inbox/` (`Inbox/Meetings/`, `Inbox/Mail/`, `Inbox/CRM/`), and `Thinking/Daily/` mentions.
 2. **Compiled layer:** Matching `.wiki/summaries/`, `.wiki/projects/`, `.wiki/entities/`, `.wiki/concepts/`, and `.wiki/digests/queries/`. Check `compiled_at` vs source mtime for staleness.
 3. **Promises and kill criteria:** Matching open items in `_Agent-Context/TASKS.md` and `_Agent-Context/KILL-CRITERIA.md`.
 4. **Contradictions and drift:** Matching entries in `_Agent-Context/CONTRADICTIONS.md`, `_Agent-Context/CONTEXT-DRIFT.md`, and `_Agent-Context/ATTENTION.md`.

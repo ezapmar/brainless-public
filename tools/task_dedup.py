@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Near-duplicate check for task titles, shared by every writer of TASKS.md.
 
-Two jobs append to the ledger: spiky_actions.py from meeting reports and
+Two jobs append to the ledger: meeting_actions.py from meeting reports and
 nightly_processor.py from the day's captures. The first had this guard, the
 second matched titles character for character, so a promise rephrased by the
 model on a later day became a second task, then a third. 130 open rows on

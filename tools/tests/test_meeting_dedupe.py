@@ -18,46 +18,46 @@ ROOT = Path(__file__).resolve().parents[2]
 os.environ.setdefault("BRAINLESS_VAULT", str(ROOT))
 
 _spec = importlib.util.spec_from_file_location(
-    "spiky_actions", ROOT / ".agents" / "scripts" / "spiky_actions.py")
-spiky = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(spiky)
+    "meeting_actions", ROOT / ".agents" / "scripts" / "meeting_actions.py")
+actions = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(actions)
 
 
 class TestDuplicateDetection(unittest.TestCase):
     def test_same_task_with_different_turkish_suffixes(self):
-        self.assertTrue(spiky.is_duplicate(
-            "Ozan ile bordro entegrasyonunu konus",
-            ["Ozan ile bordro entegrasyonu konusulacak"]))
+        self.assertTrue(actions.is_duplicate(
+            "Ilgaz ile ofis organizasyonunu konus",
+            ["Ilgaz ile ofis organizasyonu konusulacak"]))
 
     def test_same_task_with_different_case_and_articles(self):
-        self.assertTrue(spiky.is_duplicate(
+        self.assertTrue(actions.is_duplicate(
             "Send the board pack to the investors",
             ["send board pack to investors"]))
 
     def test_apostrophe_and_suffix_do_not_hide_a_duplicate(self):
-        self.assertTrue(spiky.is_duplicate(
-            "ISO 27001 Windows script'ini test et",
-            ["ISO 27001 Windows scriptini test etmek"]))
+        self.assertTrue(actions.is_duplicate(
+            "Yedekleme script'ini test et",
+            ["Yedekleme scriptini test etmek"]))
 
     def test_two_different_tasks_about_the_same_project_are_kept(self):
-        # The expensive false positive: both mention Kuzeybank, both name a
+        # The expensive false positive: both mention Kuzeyfirin, both name a
         # person, and dropping one loses real work.
-        self.assertFalse(spiky.is_duplicate(
-            "Kuzeybank API dokumanini Defne'ye ilet",
-            ["Kuzeybank dashboard'unu Aylin'e goster"]))
+        self.assertFalse(actions.is_duplicate(
+            "Kuzeyfirin API dokumanini Defne'ye ilet",
+            ["Kuzeyfirin katalog'unu Nehir'e goster"]))
 
     def test_unrelated_task_is_kept(self):
-        self.assertFalse(spiky.is_duplicate(
-            "Aylin'e dashboard gonder", ["Defne ile vergi konusunu netlestir"]))
+        self.assertFalse(actions.is_duplicate(
+            "Nehir'e katalog gonder", ["Defne ile butce konusunu netlestir"]))
 
     def test_empty_ledger_keeps_everything(self):
-        self.assertFalse(spiky.is_duplicate("Lodosbank teklifini hazirla", []))
+        self.assertFalse(actions.is_duplicate("Lodosbank teklifini hazirla", []))
 
     def test_a_task_of_only_stop_words_is_dropped(self):
-        self.assertTrue(spiky.is_duplicate("ve bir ile", ["anything at all"]))
+        self.assertTrue(actions.is_duplicate("ve bir ile", ["anything at all"]))
 
     def test_empty_task_is_dropped(self):
-        self.assertTrue(spiky.is_duplicate("", ["anything at all"]))
+        self.assertTrue(actions.is_duplicate("", ["anything at all"]))
 
 
 if __name__ == "__main__":

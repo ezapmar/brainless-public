@@ -39,7 +39,7 @@ COMPANY_EXCLUDE = ("finance/",)
 INCLUDE_ROOTS = (f"{folder('library')}/", f"{folder('thinking')}/", "Personal/")
 
 # Family, health and legal-family material may feed a concept, but the concept
-# is then marked personal: no titles or claims on Buzz, never exported. The
+# is then marked personal: no titles or claims in a message, never exported. The
 # generic markers live here; names come from PROFILE.md (personal_markers).
 GENERIC_PERSONAL_MARKERS = ("health", "sağlık", "saglik", "hukuk", "legal", "pets/",
                             "aile", "family", "medical", "tıbbi", "personal/finance")

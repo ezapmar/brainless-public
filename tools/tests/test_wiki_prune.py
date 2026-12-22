@@ -3,7 +3,7 @@
 The rules move files, so they are tested from the side that costs: a page that
 should stay must stay. A filed research note never ages out, a linked page is
 never an orphan, a summary the compiler would rebuild tomorrow is not moved
-today, and a Spiky report leaves Inbox only once it has a summary and two weeks
+today, and a meeting note leaves Inbox only once it has a summary and two weeks
 behind it. Then the one thing the owner asked for on top: every move is logged,
 in both places, once.
 """
@@ -32,7 +32,7 @@ class PruneVault(unittest.TestCase):
         self.vault = Path(self.tmp.name)
         os.environ["BRAINLESS_VAULT"] = str(self.vault)
         for d in (".wiki/digests/queries", ".wiki/summaries", ".wiki/_commands", ".wiki/articles",
-                  "Inbox/Spiky", "Archive/Daily-Captures", "Thinking/Decisions", "Thinking/Beliefs",
+                  "Inbox/Meetings", "Archive/Daily-Captures", "Thinking/Decisions", "Thinking/Beliefs",
                   "Thinking/Ideas", "Thinking/Daily", "_Agent-Context", ".agents/state", "Work/Acme"):
             (self.vault / d).mkdir(parents=True, exist_ok=True)
         import lint_wiki
@@ -80,7 +80,7 @@ class PruneVault(unittest.TestCase):
     def test_summary_of_an_archived_source_goes_and_a_live_one_stays(self):
         self.write("Work/Acme/live.md", "# live\n")
         gone = self.write(".wiki/summaries/gone.md",
-                          fm(lang="en", summary_en="x", source="Archive/Spiky/2025-08/old.md",
+                          fm(lang="en", summary_en="x", source="Archive/Meetings/2025-08/old.md",
                              compiled_at=f"{days_ago(90)}T00:00:00") + "old\n")
         self.write(".wiki/summaries/live.md",
                    fm(lang="en", summary_en="x", source="Work/Acme/live.md",
@@ -99,22 +99,22 @@ class PruneVault(unittest.TestCase):
         self.assertEqual(self.wp.candidates(self.now, ["orphan"]), [])
         self.assertNotIn("_archive", {p.parent.name for p in self.lint.all_wiki_files()})
 
-    # ---- spiky
+    # ---- meetings
 
-    def test_spiky_report_moves_only_with_a_summary_and_two_weeks_in_inbox(self):
+    def test_meeting_report_moves_only_with_a_summary_and_two_weeks_in_inbox(self):
         d = days_ago(40)
-        summarised = self.write(f"Inbox/Spiky/{d} Weekly.md", "# Weekly\n")
-        self.write(f"Inbox/Spiky/{days_ago(41)} Unsummarised.md", "# x\n")
-        self.write(f"Inbox/Spiky/{days_ago(3)} Fresh.md", "# x\n")
-        self.write(".wiki/summaries/inbox_spiky_weekly.md",
-                   fm(lang="en", summary_en="x", source=f"Inbox/Spiky/{d} Weekly.md",
+        summarised = self.write(f"Inbox/Meetings/{d} Weekly.md", "# Weekly\n")
+        self.write(f"Inbox/Meetings/{days_ago(41)} Unsummarised.md", "# x\n")
+        self.write(f"Inbox/Meetings/{days_ago(3)} Fresh.md", "# x\n")
+        self.write(".wiki/summaries/inbox_meetings_weekly.md",
+                   fm(lang="en", summary_en="x", source=f"Inbox/Meetings/{d} Weekly.md",
                       compiled_at=f"{days_ago(39)}T00:00:00") + "s\n")
-        self.write(".wiki/summaries/inbox_spiky_fresh.md",
-                   fm(lang="en", summary_en="x", source=f"Inbox/Spiky/{days_ago(3)} Fresh.md",
+        self.write(".wiki/summaries/inbox_meetings_fresh.md",
+                   fm(lang="en", summary_en="x", source=f"Inbox/Meetings/{days_ago(3)} Fresh.md",
                       compiled_at=f"{days_ago(2)}T00:00:00") + "s\n")
-        moves = self.wp.candidates(self.now, ["spiky"])
+        moves = self.wp.candidates(self.now, ["meetings"])
         self.assertEqual([m.src.name for m in moves], [summarised.name])
-        self.assertEqual(moves[0].dst, self.vault / "Archive" / "Spiky" / d[:7] / summarised.name)
+        self.assertEqual(moves[0].dst, self.vault / "Archive" / "Meetings" / d[:7] / summarised.name)
 
     # ---- drafts
 
@@ -148,9 +148,9 @@ class PruneVault(unittest.TestCase):
 
     def test_crm_ledger_moves_only_with_a_summary_and_two_quiet_weeks(self):
         old = self.crm_ledger("AcmeBank", days_ago(60))
-        self.crm_ledger("BetaCo", days_ago(41))          # no summary: unread
+        self.crm_ledger("Agonix", days_ago(41))          # no summary: unread
         self.crm_ledger("Fresh", days_ago(3))            # too young
-        self.write(".wiki/summaries/inbox_crm_acmebank.md",
+        self.write(".wiki/summaries/inbox_crm_akbank.md",
                    fm(lang="en", summary_en="x", source="Inbox/CRM/AcmeBank.md",
                       compiled_at=f"{days_ago(59)}T00:00:00") + "s\n")
         self.write(".wiki/summaries/inbox_crm_fresh.md",
@@ -165,20 +165,20 @@ class PruneVault(unittest.TestCase):
     def test_crm_age_comes_from_the_last_event_not_the_mtime(self):
         # A git checkout rewrites mtimes; a ledger whose events are old must
         # still be seen as old, or nothing ever leaves Inbox after a clone.
-        p = self.crm_ledger("GammaCorp", days_ago(50))
+        p = self.crm_ledger("Mustbedam", days_ago(50))
         import os as _os
         now_ts = datetime.now().timestamp()
         _os.utime(p, (now_ts, now_ts))
-        self.write(".wiki/summaries/inbox_crm_gammacorp.md",
-                   fm(lang="en", summary_en="x", source="Inbox/CRM/GammaCorp.md",
+        self.write(".wiki/summaries/inbox_crm_mustbedam.md",
+                   fm(lang="en", summary_en="x", source="Inbox/CRM/Mustbedam.md",
                       compiled_at=f"{days_ago(49)}T00:00:00") + "s\n")
         self.assertEqual([m.src.name for m in self.wp.candidates(self.now, ["crm"])],
-                         ["GammaCorp.md"])
+                         ["Mustbedam.md"])
 
     def test_crm_move_retargets_the_summary_and_keeps_the_ledger_readable(self):
         d = days_ago(45)
         old = self.crm_ledger("Northbank", d)
-        s = self.write(".wiki/summaries/inbox_crm_northbank.md",
+        s = self.write(".wiki/summaries/inbox_crm_colendi.md",
                        fm(lang="en", summary_en="x", source="Inbox/CRM/Northbank.md",
                           compiled_at=f"{days_ago(44)}T00:00:00") + "s\n")
         moves = self.wp.candidates(self.now, ["crm"])
@@ -199,9 +199,9 @@ class PruneVault(unittest.TestCase):
 
     def test_apply_moves_logs_every_move_twice_and_retargets_the_summary(self):
         d = days_ago(40)
-        self.write(f"Inbox/Spiky/{d} Weekly.md", "# Weekly\n")
-        s = self.write(".wiki/summaries/inbox_spiky_weekly.md",
-                       fm(lang="en", summary_en="x", source=f"Inbox/Spiky/{d} Weekly.md",
+        self.write(f"Inbox/Meetings/{d} Weekly.md", "# Weekly\n")
+        s = self.write(".wiki/summaries/inbox_meetings_weekly.md",
+                       fm(lang="en", summary_en="x", source=f"Inbox/Meetings/{d} Weekly.md",
                           compiled_at=f"{days_ago(39)}T00:00:00") + "s\n")
         q = self.query("plan-a", "review", 45)
         moves = self.wp.candidates(self.now)
@@ -211,12 +211,12 @@ class PruneVault(unittest.TestCase):
         self.assertEqual(skipped, [])
         self.assertFalse(q.exists())
         self.assertTrue((self.vault / ".wiki/_archive/queries" / q.name).exists())
-        self.assertTrue((self.vault / "Archive/Spiky" / d[:7] / f"{d} Weekly.md").exists())
-        self.assertIn(f"source: Archive/Spiky/{d[:7]}/{d} Weekly.md", s.read_text())
+        self.assertTrue((self.vault / "Archive/Meetings" / d[:7] / f"{d} Weekly.md").exists())
+        self.assertIn(f"source: Archive/Meetings/{d[:7]}/{d} Weekly.md", s.read_text())
 
         jsonl = (self.vault / ".agents/state/prune_log.jsonl").read_text().splitlines()
         self.assertEqual(len(jsonl), 2)
-        self.assertEqual({json.loads(x)["rule"] for x in jsonl}, {"query", "spiky"})
+        self.assertEqual({json.loads(x)["rule"] for x in jsonl}, {"query", "meetings"})
         log_md = (self.vault / ".wiki/_archive/LOG.md").read_text()
         self.assertEqual(log_md.count(f"| {days_ago(0)} |"), 2)
         self.assertTrue((self.vault / ".wiki/_archive/README.md").exists())
@@ -227,8 +227,8 @@ class PruneVault(unittest.TestCase):
     # ---- count
 
     def test_count_writes_a_machine_readable_line_and_the_beliefs_criterion(self):
-        self.write(f"Inbox/Spiky/{days_ago(30)} Old.md", "# x\n")
-        self.write(f"Inbox/Spiky/{days_ago(2)} New.md", "# x\n")
+        self.write(f"Inbox/Meetings/{days_ago(30)} Old.md", "# x\n")
+        self.write(f"Inbox/Meetings/{days_ago(2)} New.md", "# x\n")
         # A machine ledger under Inbox/ is not pile, however old it is.
         ledger = self.write("Inbox/CRM/Acme.md", "# Acme\n")
         old = (self.now - timedelta(days=40)).timestamp()

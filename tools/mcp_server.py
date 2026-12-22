@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mcp_server.py: the wiki, read-only, for any MCP client.
 
-An agent outside this repo (a Buzz agent, Claude Desktop, a Claude Code session
+An agent outside this repo (Claude Desktop, a Claude Code session
 in another project) should ask the vault the same way an agent inside it does:
 through tools/wiki_search.py and the compiled pages, not by grepping raw notes.
 This server exposes exactly that and nothing else. It cannot write.
@@ -20,7 +20,7 @@ alone cannot open them. Only .md under .wiki/ is served.
 Transports:
   stdio (default)   for a client that starts the server itself
   --http HOST:PORT  Streamable HTTP, JSON responses, for a client on another
-                    machine. Bind it to the Tailscale address, never 0.0.0.0.
+                    machine. Bind it to one private address, never 0.0.0.0.
                     Every request needs "Authorization: Bearer <token>"; the
                     token lives in ~/.config/brainless/mcp_token (mode 600,
                     created on first run).
@@ -287,7 +287,7 @@ def main(argv=None) -> int:
         return 0
     host, _, port = args.http.rpartition(":")
     if host in ("", "0.0.0.0", "::"):
-        print("bind to one address (the Tailscale IP), not all interfaces", file=sys.stderr)
+        print("bind to one private address, not all interfaces", file=sys.stderr)
         return 2
     srv = ThreadingHTTPServer((host, int(port)), make_handler(token()))
     print(f"brainless MCP on http://{host}:{port}/mcp (token in {TOKEN_FILE})", file=sys.stderr)

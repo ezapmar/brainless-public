@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Weekly thinking question selection, draft generation and note rendering.
-Buzz transport, thread-bound approval and recoverable writes live in
+Telegram transport, thread-bound approval and recoverable writes live in
  tools/thinking_reply.py. The --ask entry point uses that adapter.
 """
 import argparse
@@ -381,7 +381,7 @@ def apply(kind, target, d, answer, *, collect=None, stamp=None):
     slug = re.sub(r"[^\w\s-]", "", (target or d.get("title", "seed")), flags=re.U).strip().lower()
     slug = re.sub(r"-{2,}", "-", re.sub(r"[\s/]+", "-", slug))[:50].strip("-") or kind
     qpath = os.path.join(QUERIES_DIR, f"{today}-thinking-{kind}-{slug}.md")
-    put(qpath, (f"---\nlang: {LANG}\nsummary_en: Buzz thinking loop entry ({kind}) applied to "
+    put(qpath, (f"---\nlang: {LANG}\nsummary_en: Thinking loop entry ({kind}) applied to "
                   f"{target or 'a new seed'} on {today}.\ncommand: thinking\nkind: {kind}\n"
                   f"target: \"{target}\"\ncompiled_at: {datetime.now().isoformat(timespec='seconds')}\n"
                   f"status: seed\ntags: [query, thinking, {kind}]\n---\n\n" +

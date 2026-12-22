@@ -105,7 +105,7 @@
       </div>
       <div class="voice">
         <svg data-motif="eye" data-colour="saffron" viewBox="0 0 15 15" aria-hidden="true"></svg>
-        <div><h3>hourly</h3><div class="book">every hour</div><p>Tasks sync, Gmail "Brain" label intake, pre-meeting briefs, health check, and a model-free morning briefing after 07:00 that includes wiki changes and 7-day attention gaps.</p></div>
+        <div><h3>hourly</h3><div class="book">every hour</div><p>Meeting summaries and their action items, Gmail "Brain" label intake, tasks sync, pre-meeting briefs, health check, and a model-free morning briefing after 07:00 that includes wiki changes and 7-day attention gaps.</p></div>
       </div>
       <div class="voice">
         <svg data-motif="eye" data-colour="teal" viewBox="0 0 15 15" aria-hidden="true"></svg>
@@ -116,7 +116,7 @@
         <div><h3>llm</h3><div class="book">always on, 127.0.0.1:8080</div><p>Gemma 4 12B on <code>llama-server</code>. Eight short or private lanes are pinned in <code>brainless.toml</code> under <code>local_only</code>. If the server is down or misconfigured, the call fails closed and the text stays home.</p></div>
       </div>
     </div>
-    <p class="note">Every outbound notice runs through a SQLite outbox (<code>tools/notify.py</code>): queued, retried with backoff, sent at most once per key.</p>
+    <p class="note">Every outbound notice runs through a SQLite outbox (<code>tools/notify.py</code>): queued, retried with backoff, sent at most once per key. Quiet hours hold everything but alerts and direct replies until morning, and a message that looks like it carries a secret is never queued.</p>
   </div>
 </section>
 
@@ -164,13 +164,13 @@
     </div>
     <div class="ways">
       <div class="way">
-        <span class="eyebrow">brainless · v0.12 · full</span>
+        <span class="eyebrow">brainless · v0.13 · full</span>
         <h3>One Mac, always wired</h3>
         <p>The exact setup I run every day. Built for macOS with background jobs, Telegram capture, and a local 12B model.</p>
         <ul>
           <li>Telegram voice, photo, link and <code>?question</code> capture</li>
           <li>Four <code>launchd</code> jobs, model-free morning briefing, weekly encrypted archive</li>
-          <li>Gmail "Brain" intake, Google Tasks sync, pre-meeting briefs</li>
+          <li>Gmail "Brain" intake, meeting notes with action items, Google Tasks sync, pre-meeting briefs</li>
           <li>Eight slash commands (including <code>/ingest</code>, <code>/reply</code>, <code>/trace</code>) plus <code>scout</code> and <code>librarian</code></li>
         </ul>
       </div>

@@ -79,6 +79,14 @@ case "$(date +%m-%d)" in
   0[13579]-01|11-01) step writing-ideas python3 tools/writing_ideas.py ;;
 esac
 
+# Optional local-only drop-in hooks (~/.config/brainless/night.d/*.sh) so
+# machine-local tools can join the night chain without entering the vault repo.
+if [ -d "$HOME/.config/brainless/night.d" ]; then
+  for extra in "$HOME/.config/brainless/night.d"/*.sh; do
+    [ -x "$extra" ] && step "extra-$(basename "$extra" .sh)" bash "$extra"
+  done
+fi
+
 python3 tools/health_check.py >> logs/health_check.log 2>&1
 step backup bash .agents/scripts/vault_backup.sh             # the day's one commit + push
 

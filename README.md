@@ -61,8 +61,9 @@ iPhone / iPad ──Telegram──▶ Mac  capture (every 2 min)
                                   ├─ reply to bot  -> approve, defer, follow up
                                   └─ "?question"   -> cited answer on local model
 iPhone / iPad ◀─iCloud────▶ Mac  the vault, opened in Obsidian
-                            Mac  hourly: tasks, mail (Spiky + Gmail "Brain"),
-                                 meeting brief, model-free morning briefing after 07:00, health
+                            Mac  hourly: CRM, meeting summaries and their action items,
+                                 Gmail "Brain", tasks, meeting brief, model-free morning
+                                 briefing after 07:00, health
                             Mac  23:00: ingest, digest, compile, index, links, lint,
                                  vault graph, attention audit, Sunday weeklies, one commit + push
                             Mac  always: local Gemma 4 12B on 127.0.0.1:8080
@@ -77,8 +78,8 @@ GitHub (private)                 off-site copy only, one push a night
 | `llm` | always on | `llama-server` | no |
 
 - **One writer.** Only `night.sh` commits and pushes, so concurrent jobs never collide. The push refuses any remote that is public or cannot be verified private.
-- **One channel.** `tools/notify.py` backs the Telegram bot with a SQLite outbox (queued, retried, sent at most once per key). Replies route by channel label (`#tasks`, `#thinking`, `#dreaming`, `#ops`).
-- **Two models, fail-closed routing.** `brainless.toml` is the single routing file. Eight short or private lanes (`note-classify`, `dreaming-judge`, `compile-aliases`, `compile-local`, `capture-note`, `capture-photo`, `spiky-actions`, `ask`) run locally on Gemma 4 12B and are pinned in `local_only`. If the local server is down or a stray override points one at the cloud, `tools/llm.py` refuses the call and the text stays on the Mac. Heavy writing lanes (`compile`, digests, weekly synthesis) use Claude CLI on a subscription.
+- **One channel.** `tools/notify.py` backs the Telegram bot with a SQLite outbox (queued, retried, sent at most once per key). Replies route by channel label (`#tasks`, `#thinking`, `#dreaming`, `#ops`). Quiet hours (22:30 to 07:30 by default) hold everything except alerts and direct replies until morning, and a message that looks like it carries a secret is refused before it is queued.
+- **Two models, fail-closed routing.** `brainless.toml` is the single routing file. Eight short or private lanes (`note-classify`, `dreaming-judge`, `compile-aliases`, `compile-local`, `capture-note`, `capture-photo`, `meeting-actions`, `ask`) run locally on Gemma 4 12B and are pinned in `local_only`. If the local server is down or a stray override points one at the cloud, `tools/llm.py` refuses the call and the text stays on the Mac. Heavy writing lanes (`compile`, digests, weekly synthesis) use Claude CLI on a subscription. When that login expires those lanes stop, and the health alert on Telegram names the row and gives the CLI's own message.
 
 Full operational map: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -116,7 +117,7 @@ Vault path defaults to `~/projects/brainless` (override with `BRAINLESS_VAULT`).
    ```
    Rerun after moving paths; pass `--uninstall` to remove them.
 
-**Optional inputs.** Documents work out of the box via `markitdown`. Voice needs `ffmpeg` and `whisper.cpp`. Backups need `age`. Google Tasks and meeting briefs need your own Google OAuth client. E-mail intake reads a Gmail `Brain` label over read-only IMAP. Browser clipping templates live in [docs/clipper-templates/](docs/clipper-templates/).
+**Optional inputs.** Documents work out of the box via `markitdown`. Voice needs `ffmpeg` and `whisper.cpp`. Backups need `age`. Google Tasks and meeting briefs need your own Google OAuth client. E-mail intake reads a Gmail `Brain` label over read-only IMAP. Meeting summaries land in `Inbox/Meetings/`, from RevCycle summary mails or from Claude Meetings notes, and their action items are extracted on the local model. Browser clipping templates live in [docs/clipper-templates/](docs/clipper-templates/).
 
 **MCP server (optional).** Expose `.wiki/` read-only to any MCP client (skips gitignored files):
 
@@ -162,7 +163,7 @@ Every answer files back into `.wiki/digests/queries/`, so tomorrow's search buil
 |---|---|---|
 | Platform | macOS (`launchd`) | macOS, Linux, Windows |
 | Background jobs | 4 `launchd` jobs, nightly auto-commit | None, run on demand |
-| Capture | Telegram bot, Gmail `Brain`, Spiky, Clipper | Plain files, Clipper, `brainless add` |
+| Capture | Telegram bot, Gmail `Brain`, meeting summaries, Clipper | Plain files, Clipper, `brainless add` |
 | Models | Claude CLI + local Gemma 4 12B (`llama-server`) | Any coding agent or LLM in `brainless.toml` |
 | Best for | Always-on personal OS on a Mac | Trying the method in 5 minutes with zero ops |
 
@@ -170,7 +171,7 @@ Every answer files back into `.wiki/digests/queries/`, so tomorrow's search buil
 
 - This repo assumes macOS, a Claude subscription for heavy writing, and enough RAM for a local 12B model. If you want Linux, Windows, or no background services, start with [brainless-lite](https://github.com/ezapmar/brainless-lite).
 - English and Turkish ship out of the box (`tools/locale/`). Other languages need a new label folder.
-- Some integrations (CRM snapshot, Spiky, Google Tasks) are mine; they skip quietly when unconfigured.
+- Some integrations (CRM snapshot, RevCycle meeting summaries, Google Tasks) are mine; they skip quietly when unconfigured.
 - The name started as a joke in the office ("let us use our own brain first, then talk about a second brain"). It stuck because it states the rule: the scripts keep the memory and the edges, the thinking stays yours.
 
 ## Learn more and tests

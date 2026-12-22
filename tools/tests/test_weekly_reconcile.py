@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 
+import mac_notify
 import weekly_reconcile as wr
 
 
@@ -37,7 +38,9 @@ class ReconcileCase(unittest.TestCase):
             p = patch.object(wr, name, return_value=value)
             p.start()
             self.addCleanup(p.stop)
-        p = patch.object(wr.shutil, "which", return_value=None)   # no desktop notification
+        # No desktop notification. Patched where it is sent: the old patch reached
+        # shutil through weekly_reconcile's own import, which the script stopped using.
+        p = patch.object(mac_notify, "notify", return_value=False)
         p.start()
         self.addCleanup(p.stop)
 

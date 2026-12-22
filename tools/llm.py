@@ -236,7 +236,7 @@ LANES = {
     "capture-link":        "long   summary of a fetched page, up to 12k characters",
     "capture-photo":       "long   photo OCR, needs the Read tool and vision",
     "note-classify":       "short  routing a note to its folder and tags",
-    "spiky-actions":       "medium action items from a meeting report, 9k cap, JSON out",
+    "meeting-actions":     "medium action items from a meeting report, 9k cap, JSON out",
     "meeting-brief":       "long   pre-meeting brief from vault context",
     "compile":             "long   source document to wiki summary",
     "compile-local":       "long   the same work for a cloud-excluded source, local model only",
@@ -813,8 +813,16 @@ def _run_claude_cli(prompt: str, timeout: int, allowed_tools=None,
         _record("error", f"claude-cli {type(e).__name__}: {e}")
         return None
     if r.returncode != 0:
-        blob = (r.stdout or "") + (r.stderr or "")
-        _record(_classify(blob), blob.strip()[:200])
+        # A failed call still prints its JSON envelope, and the reason is the
+        # "result" field near the end of it. The raw blob starts with ids and
+        # durations: cut at 200 characters it carried no reason at all, and a
+        # session id with "402" or "401" in it decided the classification.
+        text, meta = _parse_cli_result(r.stdout)
+        if meta and text.strip():
+            _record(_classify(text), ("claude-cli: " + text.strip())[:200])
+        else:
+            blob = (r.stdout or "") + (r.stderr or "")
+            _record(_classify(blob), blob.strip()[:200])
         return None
     text, meta = _parse_cli_result(r.stdout)
     if meta and meta.get("is_error"):
@@ -913,7 +921,7 @@ def _run_openai_compatible(prompt: str, timeout: int, provider: str = "openai-co
         _record("error", f"{provider}: base URL or model unset (BRAINLESS_LLM_MODEL)")
         return None
     if provider in PRESETS and secret and not key:
-        _record("auth", f"{provider}: no key (brainless config secret set {secret})")
+        _record("auth", f"{provider}: no key (python3 tools/config.py secret set {secret})")
         return None
     content = prompt
     if images:
@@ -971,7 +979,7 @@ def _run_anthropic(prompt: str, timeout: int, model: str | None = None,
     short retry-after, because an overloaded minute should not cost a night."""
     key = _api_key("anthropic")
     if not key:
-        _record("auth", "anthropic: no key (brainless config secret set anthropic_api_key)")
+        _record("auth", "anthropic: no key (python3 tools/config.py secret set anthropic_api_key)")
         return None
     model = (model or _model_env("BRAINLESS_LLM_MODEL", lane, "") or ANTHROPIC_DEFAULT_MODEL).strip()
     payload = {"model": model,

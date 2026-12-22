@@ -146,7 +146,7 @@ Transcribe every legible word faithfully - do NOT invent, translate, or summariz
 
 Then turn the transcription into a clean vault note:
 - First line: a short title starting with '# '.
-- Fix obvious transcription errors in proper nouns using CONTEXT.md (e.g. "top table" -> "cap table", "o ge ka" -> "OGK").
+- Fix obvious transcription errors in proper nouns using CONTEXT.md (e.g. "top table" -> "cap table", "ey pi ay" -> "API").
 - Use [[wikilinks]] for the projects and people mentioned.
 - Write any action item as a '- [ ]' task line.
 - Last line: 1-3 relevant tags (e.g. #work #personal) if appropriate.

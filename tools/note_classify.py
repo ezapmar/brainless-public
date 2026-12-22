@@ -30,7 +30,7 @@ word "strategy" on its own is not enough. Anything still in doubt falls to
 story, which does not trigger research. Under-triggering is cheap, over-
 triggering is the failure mode we care about.
 
-Ownership: Thinking/Daily/ and Inbox/Spiky/ are human areas, so nothing is
+Ownership: Thinking/Daily/ and Inbox/Meetings/ are human areas, so nothing is
 written back into them. Labels go to .agents/state/note_tags.jsonl, which is
 machine state. --write-tags exists for the opposite choice but is off by default.
 
@@ -57,14 +57,14 @@ PROJECTS = VAULT / "_Agent-Context" / "PROJECTS-ACTIVE.md"
 ENTITY_DIR = VAULT / ".wiki" / "entities"
 
 # Where captures live, and how much to trust the signals they produce.
-# Spiky meeting reports are structurally rich (many participants, action item
+# Meeting reports are structurally rich (many participants, action item
 # lists, a summary section) which inflates every epic feature; without the
 # damper every weekly review would look like an epic. Voice notes are the
 # opposite: whatever the owner bothered to say out loud is already filtered.
 SOURCE_WEIGHTS = {
     "Thinking/Daily": 1.0,
     "Archive/Daily-Captures": 1.0,   # nightly moves captures here
-    "Inbox/Spiky": 0.55,
+    "Inbox/Meetings": 0.55,
 }
 
 # Feature weights. Tuned conservatively; see --explain to recalibrate.

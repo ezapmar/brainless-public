@@ -1,0 +1,5 @@
+{
+  "default_name": "Toplantı",
+  "note_header": "# {title}\n\nTarih: {when}\nKaynak: {source}\nID: {id}\n\n",
+  "participants": "Katılımcılar"
+}

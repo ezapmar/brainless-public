@@ -3,7 +3,7 @@
 # old ones. Safe to run again: each job is unloaded, rewritten and reloaded.
 #
 #   capture  every 2 min   Telegram poller + replies          (capture.sh)
-#   hourly   every hour    CRM, Spiky, Tasks, morning set     (cron_wrapper.sh)
+#   hourly   every hour    CRM, RevCycle, Tasks, morning set     (cron_wrapper.sh)
 #   night    23:00 daily   compile chain + one commit/push    (night.sh)
 #   llm      always on     Gemma 4 12B on llama-server :8080  (local lanes)
 #

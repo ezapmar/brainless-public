@@ -4,7 +4,7 @@
 
 # Design
 
-brainless has no interface yet. It has a command line, a README, a wiki and a few chat avatars. This page is the design point of view for all of them, and for any interface that comes later.
+brainless has no interface yet. It has a README, a site, a wiki and a Telegram bot avatar. This page is the design point of view for all of them, and for any interface that comes later.
 
 ## The idea
 
@@ -61,7 +61,7 @@ Rules:
 
 ## Where the logo is set
 
-Three places take the icon outside this repo, and none of them reads it from here, so each is set once by hand or by an installer.
+Two places take the icon outside this repo, and neither reads it from here, so each is set once by hand.
 
 - **GitHub social preview.** Repository Settings, Social preview, upload `brainless-social.png`. There is no API for it; `openGraphImageUrl` in the GraphQL API shows what is live.
 - **Telegram bot.** The Bot API `setMyProfilePhoto` method takes a static JPG. Render `brainless-icon.svg` at 640 px and upload it as `{"type":"static","photo":"attach://p"}`.

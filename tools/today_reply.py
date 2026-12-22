@@ -1,4 +1,7 @@
-"""Today actions addressed to a Buzz thread, with revision-bound approval."""
+"""Today actions addressed to a Telegram thread, with revision-bound approval.
+
+The `buzz_*` keys in the state file keep their names from the relay this ran on
+until 2026-11-15; renaming them would orphan the approvals already waiting."""
 import json
 from notify import Outbox, event_id
 from i18n import t, t_list

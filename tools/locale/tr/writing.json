@@ -1,6 +1,6 @@
 {
   "map_title": "Yazı Haritası",
-  "map_intro": "Vault'taki bütün uzun yazı varlıkları tek sayfada. `tools/writing_index.py` üretir ({stamp}); elle düzenlenmez. Buzz #writing ajanı her yeni thread'de önce bunu okur.",
+  "map_intro": "Vault'taki bütün uzun yazı varlıkları tek sayfada. `tools/writing_index.py` üretir ({stamp}); elle düzenlenmez. Yazı ajanı her yeni yazışmada önce bunu okur.",
   "sec_pieces": "Yazılar ve çalışma dosyaları",
   "sec_drafts": "Yoldaki taslaklar",
   "sec_pitches": "Açık pitch'ler",

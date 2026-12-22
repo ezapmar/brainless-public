@@ -24,7 +24,7 @@ Row format: `slug | Title | aliases | status | sensitivity | scope`.
 ## Concepts
 nakit | Nakit | cash | active |  | cash discipline
 takim | Takım Etkinliği | teams | proposed |  | real teams vs working groups
-okul | Okul Geçişi |  | proposed | personal | school move
+bahce | Bahçe Düzeni |  | proposed | personal | garden layout
 """
 
 
@@ -68,20 +68,20 @@ class ConceptReview(unittest.TestCase):
         self.assertIn("2 source(s)", team)          # the _raw twin is not a second source
         self.assertIn("Discipline.md", team)
         personal = next(b for b in bodies if "Takım" not in b)
-        self.assertNotIn("Okul", personal)
+        self.assertNotIn("Bahçe", personal)
         self.assertIn("line 8", personal)
 
     def test_yes_activates_no_retires(self):
         self.cr.announce(box=self.box, catalogue=self.catalogue)
         ev = self.announced()
         self.assertTrue(self.cr.handle(msg("evet", ev["takim"]["event"], n=901), "cid-dreaming", OWNER, box=self.box))
-        self.assertTrue(self.cr.handle(msg("no", ev["okul"]["event"], n=902), "cid-dreaming", OWNER, box=self.box))
+        self.assertTrue(self.cr.handle(msg("no", ev["bahce"]["event"], n=902), "cid-dreaming", OWNER, box=self.box))
         self.assertEqual(self.status("takim"), "active")
-        self.assertEqual(self.status("okul"), "retired")
+        self.assertEqual(self.status("bahce"), "retired")
         self.assertIn("cash discipline", self.registry.read_text())   # other rows untouched
         replies = [v["body"] for k, v in self.box.sent.items() if k.startswith("concept:reply:")]
         self.assertTrue(any("Active: Takım" in r for r in replies))
-        self.assertFalse(any("Okul" in r for r in replies))
+        self.assertFalse(any("Bahçe" in r for r in replies))
         # A later answer to a decided proposal changes nothing.
         self.cr.handle(msg("hayır", ev["takim"]["event"], n=903), "cid-dreaming", OWNER, box=self.box)
         self.assertEqual(self.status("takim"), "active")
@@ -116,8 +116,8 @@ class TerminalReview(ConceptReview):
         n = self.cr.review(ask=lambda q: next(answers), out=shown.append, catalogue=self.catalogue)
         self.assertEqual(n, 1)
         self.assertEqual(self.status("takim"), "active")
-        self.assertEqual(self.status("okul"), "proposed")
-        self.assertFalse(any("Okul" in s for s in shown))     # personal: still no title
+        self.assertEqual(self.status("bahce"), "proposed")
+        self.assertFalse(any("Bahçe" in s for s in shown))     # personal: still no title
         self.assertFalse(any("reply" in s.lower() for s in shown[:1]))
 
     def test_decide_words(self):
@@ -125,17 +125,37 @@ class TerminalReview(ConceptReview):
         self.assertEqual(self.status("takim"), "retired")
         self.assertIn("already", self.cr.decide("takim", "yes"))
         self.assertIn("No proposal", self.cr.decide("nope", "yes"))
-        self.cr.decide("okul", "banana")
-        self.assertEqual(self.status("okul"), "proposed")
+        self.cr.decide("bahce", "banana")
+        self.assertEqual(self.status("bahce"), "proposed")
 
-    def test_announce_without_buzz_changes_nothing(self):
-        home = Path(self.tmp.name) / "home"
-        home.mkdir()
+    def bare_home(self):
+        """A home directory with no bot configured, and no token in the environment."""
+        import os
         from unittest import mock
-        with mock.patch.object(Path, "home", return_value=home):
-            self.assertEqual(self.cr.announce(catalogue=self.catalogue), 0)
+        home = Path(self.tmp.name) / "home"
+        (home / ".config/brainless").mkdir(parents=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("BRAINLESS_TELEGRAM_")}
+        for patcher in (mock.patch.object(Path, "home", return_value=home),
+                        mock.patch.dict(os.environ, env, clear=True)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return home / ".config/brainless"
+
+    def test_announce_without_a_bot_changes_nothing(self):
+        self.bare_home()
+        self.assertFalse(self.cr.channel_ready())
+        self.assertEqual(self.cr.announce(catalogue=self.catalogue), 0)
         self.assertEqual(self.status("takim"), "proposed")
         self.assertFalse(self.cr.STATE.exists())
+
+    def test_the_gate_is_the_bot_not_a_relay_key(self):
+        # Until 2026-12-22 the gate was a Buzz key file, so on the single Mac
+        # (Telegram only) nothing was ever announced.
+        conf = self.bare_home()
+        (conf / "telegram_token").write_text("123456:test-token\n")
+        self.assertFalse(self.cr.channel_ready())           # a token without a chat is not a channel
+        (conf / "telegram_chat_id").write_text("42\n")
+        self.assertTrue(self.cr.channel_ready())
 
 if __name__ == "__main__":
     unittest.main()

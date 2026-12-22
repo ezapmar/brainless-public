@@ -88,7 +88,7 @@ def parse_local(lines):
 
 def main():
     # Decide against a snapshot while Google answers, then apply the local
-    # changes by title under the ledger lock, so a digest or Spiky run that
+    # changes by title under the ledger lock, so a digest or meeting run that
     # wrote in between is not overwritten.
     lines = tasks_ledger.read(TASKS_FILE).lines
     service = get_service()

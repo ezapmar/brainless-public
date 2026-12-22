@@ -29,7 +29,7 @@ def classify(text, *, projects=(), people=(), peers=(), weight=1.0, name="note.m
                 "features": f, "candidate": candidate}
 
 
-TASK = "# Sunum\n\nYarın Aylin'e dashboard örneklerini gönder.\n\n- [ ] Örnekleri gönder\n"
+TASK = "# Sunum\n\nYarın Nehir'e katalog örneklerini gönder.\n\n- [ ] Örnekleri gönder\n"
 
 MEETING = """# Haftalık Review
 Tarih: 2026-09-17
@@ -81,17 +81,17 @@ class TaskAndStory(unittest.TestCase):
 
 
 class MeetingDumps(unittest.TestCase):
-    """Spiky reports look structurally heavy but are usually one afternoon."""
+    """Meeting reports look structurally heavy but are usually one afternoon."""
 
     def test_meeting_without_wikilinks_cannot_be_epic(self):
         people = ["Orhan Tekin", "Nil Akdoğan Sezer", "Zeynep Ilgaz Toprak"]
-        r = classify(MEETING, people=people, weight=nc.SOURCE_WEIGHTS["Inbox/Spiky"])
+        r = classify(MEETING, people=people, weight=nc.SOURCE_WEIGHTS["Inbox/Meetings"])
         self.assertEqual(r["features"]["links"], 0)
         self.assertFalse(r["candidate"], "a meeting dump reached the epic gate")
 
-    def test_spiky_damper_is_applied(self):
+    def test_meeting_damper_is_applied(self):
         full = classify(MEETING, weight=1.0)["score"]
-        damped = classify(MEETING, weight=nc.SOURCE_WEIGHTS["Inbox/Spiky"])["score"]
+        damped = classify(MEETING, weight=nc.SOURCE_WEIGHTS["Inbox/Meetings"])["score"]
         self.assertLess(damped, full)
 
 
